@@ -28,6 +28,7 @@ import { linkAffiliateLeadToVault } from '@/lib/affiliates';
 import { attributeReferralPartnerToVault, resolvePartnerAssignedFieldId } from '@/lib/referral-partner-attribution';
 import { attachAdminOversightToPartnerDeal } from '@/lib/partner-deal-oversight';
 import { attachStandingFollowers } from '@/lib/standing-followers';
+import { isRetiredDoc } from '@/lib/document-packages-shared';
 
 const supabase_admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -142,14 +143,20 @@ function is_valid_positive_number(value: any): boolean {
  * than vanishing.
  */
 async function load_valid_doc_codes(): Promise<Set<string>> {
+  // "*" so retired_at is read when it exists (migration 20261202) and the
+  // query still works before it does. Retired types are never requested.
   const { data, error } = await supabase_admin
     .from('required_documents')
-    .select('code');
+    .select('*');
   if (error || !data) {
     console.error('❌ client-signup-speed: could not load required_documents', error);
     return new Set();
   }
-  return new Set(data.map((d: { code: string }) => d.code));
+  return new Set(
+    (data as { code: string; retired_at?: string | null }[])
+      .filter((d) => !isRetiredDoc(d))
+      .map((d) => d.code),
+  );
 }
 
 export async function POST(request: Request) {

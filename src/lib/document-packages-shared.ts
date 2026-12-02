@@ -49,6 +49,17 @@ export function isRequestableDocCode(code: string): boolean {
   return code !== LENDER_DOCUMENTATION_DOC_CODE;
 }
 
+/**
+ * A retired document type stays in the catalog for the files that already have
+ * it, but is never offered or requested again (migration 20261202).
+ *
+ * Callers read catalog rows with select("*") so this works before that
+ * migration is applied — the column is simply absent and nothing is retired.
+ */
+export function isRetiredDoc(row: { retired_at?: string | null } | null | undefined): boolean {
+  return !!row?.retired_at;
+}
+
 export function isBuiltInLoanType(loan_type: string): boolean {
   return FUNDING_OPTIONS.includes(loan_type);
 }
@@ -59,8 +70,14 @@ export function isBuiltInLoanType(loan_type: string): boolean {
  *
  * A row with no documents is ignored — an empty edit must never blank a loan
  * type's request.
+ *
+ * `retired` codes are dropped from every list, built-in ones included, so a
+ * retired document type is never requested through a loan type again.
  */
-export function mergePackageOverrides(rows: readonly PackageOverrideRow[]): DocumentPackageMap {
+export function mergePackageOverrides(
+  rows: readonly PackageOverrideRow[],
+  retired: ReadonlySet<string> = new Set(),
+): DocumentPackageMap {
   const merged: DocumentPackageMap = { ...PROGRAM_DOCUMENT_PACKAGES };
 
   for (const row of rows) {
@@ -74,6 +91,14 @@ export function mergePackageOverrides(rows: readonly PackageOverrideRow[]): Docu
       codes.includes(BANK_STATEMENTS_DOC_CODE) && typeof row.statement_months === "number"
         ? { codes, statementMonths: row.statement_months }
         : { codes };
+  }
+
+  if (retired.size > 0) {
+    for (const [loan_type, pkg] of Object.entries(merged)) {
+      if (pkg.codes.some((c) => retired.has(c))) {
+        merged[loan_type] = { ...pkg, codes: pkg.codes.filter((c) => !retired.has(c)) };
+      }
+    }
   }
 
   return merged;

@@ -14,7 +14,18 @@
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowDown, ArrowUp, FilePlus2, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  FilePlus2,
+  Files,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,6 +75,9 @@ import {
   createDocumentType,
   createLoanType,
   removeDocumentPackage,
+  removeDocumentType,
+  restoreDocumentType,
+  retireDocumentType,
   saveDocumentPackage,
 } from "@/app/actions/document-packages";
 
@@ -105,10 +119,14 @@ const unreachable = (err: unknown) =>
 export function LoanTypeDocumentsManager({
   entries,
   catalog,
+  retired_docs,
   baseline_codes,
 }: {
   entries: LoanTypeEntry[];
+  /** Active document types — what can be put on a list. */
   catalog: CatalogDoc[];
+  /** Removed (retired) document types, which can be restored. */
+  retired_docs: CatalogDoc[];
   /** What a file is asked for when its loan type has no list. */
   baseline_codes: string[];
 }) {
@@ -119,6 +137,8 @@ export function LoanTypeDocumentsManager({
   const [error, setError] = useState<string | null>(null);
   const [add_open, setAddOpen] = useState(false);
   const [confirm_remove, setConfirmRemove] = useState(false);
+  // Matches loan type names, and documents on each loan type's list.
+  const [query, setQuery] = useState("");
 
   // "New loan type" dialog
   const [type_open, setTypeOpen] = useState(false);
@@ -127,10 +147,19 @@ export function LoanTypeDocumentsManager({
 
   // "New document type" dialog
   const [doc_open, setDocOpen] = useState(false);
+  // Opened from a loan type's list → the new document joins that list's draft.
+  // Opened from the sidebar → catalog only, no loan type touched.
+  const [doc_to_list, setDocToList] = useState(true);
   const [doc_label, setDocLabel] = useState("");
   const [doc_description, setDocDescription] = useState("");
   const [doc_multiple, setDocMultiple] = useState(true);
   const [doc_error, setDocError] = useState<string | null>(null);
+  // "Manage document types" dialog
+  const [types_open, setTypesOpen] = useState(false);
+  const [types_query, setTypesQuery] = useState("");
+  const [types_error, setTypesError] = useState<string | null>(null);
+  const [to_remove, setToRemove] = useState<CatalogDoc | null>(null);
+
   // Document types created in this visit, so they are usable before the page
   // data refreshes.
   const [created_docs, setCreatedDocs] = useState<CatalogDoc[]>([]);
@@ -140,6 +169,20 @@ export function LoanTypeDocumentsManager({
     return [...catalog, ...created_docs.filter((d) => !known.has(d.code))];
   }, [catalog, created_docs]);
   const label_by_code = useMemo(() => new Map(all_docs.map((d) => [d.code, d.label])), [all_docs]);
+
+  const q = query.trim().toLowerCase();
+  const doc_name = (code: string) => label_by_code.get(code) ?? code;
+  const doc_matches = (code: string) => q !== "" && doc_name(code).toLowerCase().includes(q);
+  const list_of = (e: LoanTypeEntry) => drafts[e.loan_type]?.codes ?? e.codes;
+  /** Why a loan type is shown for the search: its name, else the first matching document. */
+  const hits = new Map<string, { by_name: boolean; doc: string | null }>();
+  for (const e of entries) {
+    if (q === "") continue;
+    const by_name = e.loan_type.toLowerCase().includes(q);
+    const doc = list_of(e).find(doc_matches);
+    if (by_name || doc) hits.set(e.loan_type, { by_name, doc: doc ? doc_name(doc) : null });
+  }
+  const visible = q === "" ? entries : entries.filter((e) => hits.has(e.loan_type));
 
   // A loan type that was just added or deleted isn't in `entries` until the
   // refresh lands; show the first one meanwhile instead of nothing.
@@ -281,7 +324,7 @@ export function LoanTypeDocumentsManager({
       const created = res.document;
       toast.success(`${created.label} added to the catalog`);
       setCreatedDocs((prev) => [...prev, created]);
-      add(created.code);
+      if (doc_to_list) add(created.code);
       setDocOpen(false);
       setDocLabel("");
       setDocDescription("");
@@ -290,31 +333,140 @@ export function LoanTypeDocumentsManager({
     });
   }
 
-  const new_loan_type_button = (
-    <Button
-      variant="outline"
-      size="sm"
-      className="w-full"
-      onClick={() => {
-        setTypeError(null);
-        setTypeOpen(true);
-      }}
-    >
-      <Plus className="mr-2 h-4 w-4" />
-      New loan type
-    </Button>
+  function open_document_dialog(to_list: boolean) {
+    setAddOpen(false);
+    setDocError(null);
+    setDocToList(to_list);
+    setDocOpen(true);
+  }
+
+  /**
+   * Delete when nothing ever used it; otherwise retire it. Retiring loses
+   * nothing and can be undone, so it needs no second confirmation.
+   */
+  function remove_document_type(doc: CatalogDoc) {
+    setTypesError(null);
+    startTransition(async () => {
+      try {
+        const res = await removeDocumentType(doc.code);
+        if (res.success) {
+          toast.success(`${doc.label} deleted`);
+        } else if (res.retire_reason) {
+          const retired = await retireDocumentType(doc.code);
+          if (!retired.success) {
+            setTypesError(retired.error ?? "Something went wrong");
+            return;
+          }
+          toast.success(`${doc.label} removed`, {
+            description: `${res.retire_reason} It won't be requested again; files that have it keep it.`,
+          });
+        } else {
+          setTypesError(res.error ?? "Something went wrong");
+          return;
+        }
+      } catch (err) {
+        setTypesError(unreachable(err));
+        return;
+      }
+      setCreatedDocs((prev) => prev.filter((d) => d.code !== doc.code));
+      router.refresh();
+    });
+  }
+
+  function restore_document_type(doc: CatalogDoc) {
+    setTypesError(null);
+    startTransition(async () => {
+      let res: Awaited<ReturnType<typeof restoreDocumentType>>;
+      try {
+        res = await restoreDocumentType(doc.code);
+      } catch (err) {
+        setTypesError(unreachable(err));
+        return;
+      }
+      if (!res.success) {
+        setTypesError(res.error ?? "Something went wrong");
+        return;
+      }
+      toast.success(`${doc.label} restored`);
+      router.refresh();
+    });
+  }
+
+  const tq = types_query.trim().toLowerCase();
+  const types_shown = all_docs.filter((d) => d.label.toLowerCase().includes(tq));
+  const retired_shown = retired_docs.filter((d) => d.label.toLowerCase().includes(tq));
+  const used_on = (code: string) => entries.filter((e) => e.codes.includes(code)).length;
+
+  const sidebar_buttons = (
+    <div className="space-y-2">
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full"
+        onClick={() => {
+          setTypeError(null);
+          setTypeOpen(true);
+        }}
+      >
+        <Plus className="mr-2 h-4 w-4" />
+        New loan type
+      </Button>
+      {/* Catalog only — for documents requested from a vault, not part of any program. */}
+      <Button variant="outline" size="sm" className="w-full" onClick={() => open_document_dialog(false)}>
+        <FilePlus2 className="mr-2 h-4 w-4" />
+        New document type
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full"
+        onClick={() => {
+          setTypesError(null);
+          setTypesQuery("");
+          setTypesOpen(true);
+        }}
+      >
+        <Files className="mr-2 h-4 w-4" />
+        Manage document types
+      </Button>
+    </div>
   );
+
+  const search_box = (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cb-gray" />
+      <Input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search loan types or documents…"
+        aria-label="Search loan types or documents"
+        className="h-10 bg-white pl-9"
+      />
+    </div>
+  );
+
+  const no_results = (
+    <p className="px-3 py-4 text-center text-xs text-cb-gray">
+      No loan type or document matches “{query.trim()}”.
+    </p>
+  );
+
+  // The select must always hold the loan type on screen, or its trigger goes blank.
+  const select_entries = visible.includes(entry) ? visible : [entry, ...visible];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
       {/* Loan type picker — a select on small screens, a list beside the editor on large ones. */}
       <div className="space-y-2 lg:hidden">
+        {search_box}
+        {q !== "" && visible.length === 0 && no_results}
         <Select value={current} onValueChange={select}>
           <SelectTrigger aria-label="Loan type" className="h-11 bg-white font-semibold">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {entries.map((e) => (
+            {select_entries.map((e) => (
               <SelectItem key={e.loan_type} value={e.loan_type}>
                 {e.loan_type}
                 {e.loan_type in drafts ? " (unsaved)" : ""}
@@ -322,15 +474,21 @@ export function LoanTypeDocumentsManager({
             ))}
           </SelectContent>
         </Select>
-        {new_loan_type_button}
+        {sidebar_buttons}
       </div>
 
       <nav aria-label="Loan types" className="hidden self-start rounded-2xl border border-black/5 bg-white p-2 lg:block">
+        <div className="mb-2 space-y-2 border-b border-black/5 pb-2">
+          {sidebar_buttons}
+          {search_box}
+        </div>
+        {visible.length === 0 && no_results}
         <ul className="space-y-0.5">
-          {entries.map((e) => {
+          {visible.map((e) => {
             const active = e.loan_type === current;
             const unsaved = e.loan_type in drafts;
-            const size = (drafts[e.loan_type]?.codes ?? e.codes).length;
+            const size = list_of(e).length;
+            const hit = hits.get(e.loan_type);
             const tag = unsaved ? "Unsaved" : e.added ? "Added" : e.edited ? "Edited" : null;
             return (
               <li key={e.loan_type}>
@@ -347,6 +505,11 @@ export function LoanTypeDocumentsManager({
                     <span className={`block text-xs tabular-nums ${active ? "text-white/70" : "text-cb-gray"}`}>
                       {size === 0 ? "No list" : count_label(size)}
                     </span>
+                    {hit && !hit.by_name && hit.doc && (
+                      <span className={`block truncate text-xs font-semibold ${active ? "text-cb-mint" : "text-cb-navy"}`}>
+                        Includes {hit.doc}
+                      </span>
+                    )}
                   </span>
                   {tag && (
                     <span
@@ -366,7 +529,6 @@ export function LoanTypeDocumentsManager({
             );
           })}
         </ul>
-        <div className="mt-2 border-t border-black/5 pt-2">{new_loan_type_button}</div>
       </nav>
 
       {/* Editor */}
@@ -399,24 +561,67 @@ export function LoanTypeDocumentsManager({
           )}
         </div>
 
+        <div className="mt-4 flex flex-wrap gap-2">
+          {/* Add from the catalog. Stays open so several can be added in a row. */}
+          <Popover open={add_open} onOpenChange={setAddOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm">
+                <Plus className="mr-2 h-4 w-4" />
+                Add a document
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
+              <Command>
+                <CommandInput placeholder="Search documents…" />
+                <CommandList>
+                  <CommandEmpty>
+                    {addable.length === 0
+                      ? "Every document is already on this list."
+                      : "No document matches. Close this and use New document type to create it."}
+                  </CommandEmpty>
+                  <CommandGroup>
+                    {addable.map((d) => (
+                      <CommandItem key={d.code} value={`${d.label} ${d.code}`} onSelect={() => add(d.code)}>
+                        <Plus className="mr-2 h-4 w-4 text-cb-gray" />
+                        {d.label}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+
+          {/* Not in the catalog yet — create it. */}
+          <Button variant="ghost" size="sm" onClick={() => open_document_dialog(true)}>
+            <FilePlus2 className="mr-2 h-4 w-4" />
+            New document type
+          </Button>
+        </div>
+
         {draft.codes.length === 0 ? (
-          <div className="mt-5 rounded-xl bg-cb-cream px-4 py-3 text-sm text-cb-navy">
+          <div className="mt-4 rounded-xl bg-cb-cream px-4 py-3 text-sm text-cb-navy">
             <p className="font-semibold">Nothing is listed for this loan type.</p>
             {entry.codes.length === 0 && (
               <p className="mt-1 text-on-surface-variant">
                 A file created with only {current} is asked for the basics:{" "}
                 {baseline_codes.map((c) => label_by_code.get(c) ?? c).join(", ")}. Add documents
-                below to give it a list of its own.
+                above to give it a list of its own.
               </p>
             )}
           </div>
         ) : (
-          <ol className="mt-5 space-y-2">
+          <ol className="mt-4 space-y-2">
             {draft.codes.map((code, i) => {
               const label = label_by_code.get(code);
               const name = label ?? code;
               return (
-                <li key={code} className="flex items-center gap-2 rounded-xl border border-black/5 bg-cb-cream px-3 py-1.5 sm:gap-3">
+                <li
+                  key={code}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 sm:gap-3 ${
+                    doc_matches(code) ? "border-cb-mint bg-cb-mint/10" : "border-black/5 bg-cb-cream"
+                  }`}
+                >
                   <span className="w-5 shrink-0 text-right text-xs font-bold tabular-nums text-cb-gray">{i + 1}</span>
                   <div className="min-w-0 flex-1 py-1">
                     <p className="truncate text-sm font-semibold text-cb-navy">{name}</p>
@@ -483,53 +688,8 @@ export function LoanTypeDocumentsManager({
           </ol>
         )}
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          {/* Add from the catalog. Stays open so several can be added in a row. */}
-          <Popover open={add_open} onOpenChange={setAddOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm">
-                <Plus className="mr-2 h-4 w-4" />
-                Add a document
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
-              <Command>
-                <CommandInput placeholder="Search documents…" />
-                <CommandList>
-                  <CommandEmpty>
-                    {addable.length === 0
-                      ? "Every document is already on this list."
-                      : "No document matches. Close this and use New document type to create it."}
-                  </CommandEmpty>
-                  <CommandGroup>
-                    {addable.map((d) => (
-                      <CommandItem key={d.code} value={`${d.label} ${d.code}`} onSelect={() => add(d.code)}>
-                        <Plus className="mr-2 h-4 w-4 text-cb-gray" />
-                        {d.label}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
-
-          {/* Not in the catalog yet — create it. */}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setAddOpen(false);
-              setDocError(null);
-              setDocOpen(true);
-            }}
-          >
-            <FilePlus2 className="mr-2 h-4 w-4" />
-            New document type
-          </Button>
-        </div>
-
-        <div className="mt-6 border-t border-black/5 pt-4">
+        {/* Sticky so Save stays reachable at the bottom of a long list. */}
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 rounded-b-2xl border-t border-black/5 bg-white px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
           {error && (
             <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
               {error}
@@ -611,8 +771,9 @@ export function LoanTypeDocumentsManager({
             <DialogHeader>
               <DialogTitle>New document type</DialogTitle>
               <DialogDescription>
-                It joins the document catalog straight away, so it can be requested on any file,
-                and is added to the {current} list for you to save.
+                {doc_to_list
+                  ? `It joins the document catalog straight away, so it can be requested on any file, and is added to the ${current} list for you to save.`
+                  : "It joins the document catalog straight away, so it can be requested on any file. No loan type's list is changed."}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">
@@ -667,6 +828,121 @@ export function LoanTypeDocumentsManager({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Manage document types: remove ones no longer used, restore removed ones. */}
+      <Dialog open={types_open} onOpenChange={(o) => !pending && setTypesOpen(o)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Document types</DialogTitle>
+            <DialogDescription>
+              Removing a document type takes it off every loan type list and out of every
+              document picker. Files that were already asked for it keep it.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cb-gray" />
+            <Input
+              type="search"
+              value={types_query}
+              onChange={(e) => setTypesQuery(e.target.value)}
+              placeholder="Search document types…"
+              aria-label="Search document types"
+              className="h-10 bg-white pl-9"
+            />
+          </div>
+
+          {types_error && (
+            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              {types_error}
+            </p>
+          )}
+
+          <div className="max-h-[50vh] space-y-4 overflow-y-auto pr-1">
+            <ul className="divide-y divide-black/5 rounded-xl border border-black/5">
+              {types_shown.length === 0 && (
+                <li className="px-3 py-4 text-center text-xs text-cb-gray">No document type matches.</li>
+              )}
+              {types_shown.map((d) => {
+                const n = used_on(d.code);
+                return (
+                  <li key={d.code} className="flex items-center gap-3 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-cb-navy">{d.label}</p>
+                      <p className="text-xs text-cb-gray">
+                        {n === 0 ? "Not on any loan type" : `On ${n} loan type${n === 1 ? "" : "s"}`}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={pending}
+                      onClick={() => setToRemove(d)}
+                      aria-label={`Remove ${d.label}`}
+                    >
+                      <Trash2 className="mr-1.5 h-3.5 w-3.5 text-red-600" />
+                      Remove
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {retired_shown.length > 0 && (
+              <div>
+                <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-cb-gray">
+                  Removed document types
+                </p>
+                <ul className="divide-y divide-black/5 rounded-xl border border-black/5 bg-cb-cream">
+                  {retired_shown.map((d) => (
+                    <li key={d.code} className="flex items-center gap-3 px-3 py-2">
+                      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-cb-gray line-through">
+                        {d.label}
+                      </p>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={pending}
+                        onClick={() => restore_document_type(d)}
+                        aria-label={`Restore ${d.label}`}
+                      >
+                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                        Restore
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!to_remove} onOpenChange={(o) => !o && setToRemove(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {to_remove?.label}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It comes off every loan type list and can&apos;t be requested any more. If no file
+              has ever used it, it is deleted for good. If any file has, it is kept for those files
+              and can be restored here later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 text-white hover:bg-red-700"
+              onClick={() => {
+                const doc = to_remove;
+                setToRemove(null);
+                if (doc) remove_document_type(doc);
+              }}
+            >
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Restore a built-in list, or delete a loan type that was added here. */}
       <AlertDialog open={confirm_remove} onOpenChange={setConfirmRemove}>

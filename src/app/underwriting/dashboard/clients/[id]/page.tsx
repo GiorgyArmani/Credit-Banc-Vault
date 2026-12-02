@@ -112,6 +112,7 @@ import {
 } from "@/lib/document-groups";
 import { zipDocuments, downloadDocument } from "@/lib/document-download";
 import { useDocumentGroups } from "@/hooks/use-document-groups";
+import { isRetiredDoc } from "@/lib/document-packages-shared";
 import { useLenderFolders } from "@/hooks/use-lender-folders";
 
 // Slack deal-channel integration is built but not yet tested end-to-end.
@@ -479,7 +480,7 @@ export default function UnderwritingClientDetailsPage() {
 
     const [is_notify_modal_open, set_is_notify_modal_open] = useState(false);
     const [selected_missing_docs, set_selected_missing_docs] = useState<string[]>([]);
-    const [all_available_docs, set_all_available_docs] = useState<{ id: string; code: string; label: string }[]>([]);
+    const [all_available_docs, set_all_available_docs] = useState<{ id: string; code: string; label: string; retired_at?: string | null }[]>([]);
     const [selected_extra_docs, set_selected_extra_docs] = useState<string[]>([]);
     const [custom_note, set_custom_note] = useState("");
     const [is_notifying, set_is_notifying] = useState(false);
@@ -1046,7 +1047,7 @@ export default function UnderwritingClientDetailsPage() {
             // 4. Fetch all available document types FOR THE CATALOG
             const { data: allDocs } = await supabase
                 .from("required_documents")
-                .select("id, code, label")
+                .select("*") // "*" so retired_at is read once migration 20261202 is applied
                 .order("label", { ascending: true });
             set_all_available_docs(allDocs || []);
 
@@ -2691,7 +2692,7 @@ export default function UnderwritingClientDetailsPage() {
                                 <p className="text-xs text-cb-ink/50">Additional documents to request</p>
                                 <div className="grid grid-cols-1 gap-2 border rounded-2xl p-4 bg-slate-50/50 max-h-[250px] overflow-y-auto custom-scrollbar">
                                     {all_available_docs
-                                        .filter(doc => doc.code !== LENDER_DOCUMENTATION_DOC_CODE)
+                                        .filter(doc => doc.code !== LENDER_DOCUMENTATION_DOC_CODE && !isRetiredDoc(doc))
                                         .filter(doc => !scoped_required_docs.some(r => r.code === doc.code))
                                         .map((doc) => (
                                             <div key={`extra-${doc.code}`} className="flex items-center space-x-3 p-2 rounded-lg hover:bg-white transition-colors">
@@ -2921,7 +2922,7 @@ export default function UnderwritingClientDetailsPage() {
                             </div>
                             <div className="max-h-[320px] overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
                                 {all_available_docs
-                                    .filter(d => d.code !== LENDER_DOCUMENTATION_DOC_CODE)
+                                    .filter(d => d.code !== LENDER_DOCUMENTATION_DOC_CODE && !isRetiredDoc(d))
                                     .filter(d => !scoped_required_docs.some(r => r.code === d.code))
                                     .filter(d => d.label.toLowerCase().includes(request_search.toLowerCase()))
                                     .map(d => {
@@ -2943,7 +2944,7 @@ export default function UnderwritingClientDetailsPage() {
                                             </label>
                                         );
                                     })}
-                                {all_available_docs.filter(d => !scoped_required_docs.some(r => r.code === d.code)).length === 0 && (
+                                {all_available_docs.filter(d => !isRetiredDoc(d) && !scoped_required_docs.some(r => r.code === d.code)).length === 0 && (
                                     <p className="text-xs text-slate-400 py-4 text-center">All document types are already requested.</p>
                                 )}
                             </div>
@@ -2989,7 +2990,10 @@ export default function UnderwritingClientDetailsPage() {
                                     className="w-full h-12 rounded-xl border border-slate-200 px-3 text-sm font-medium bg-white"
                                 >
                                     <option value="">Select a document type…</option>
-                                    {all_available_docs.map(d => (
+                                    {/* A removed type stays uploadable only on a file that already has it. */}
+                                    {all_available_docs
+                                        .filter(d => !isRetiredDoc(d) || scoped_required_docs.some(r => r.code === d.code))
+                                        .map(d => (
                                         <option key={d.code} value={d.code}>{d.label}</option>
                                     ))}
                                 </select>

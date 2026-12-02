@@ -13,6 +13,7 @@ import { attributeReferralPartnerToVault, resolvePartnerAssignedFieldId } from '
 import { attachAdminOversightToPartnerDeal } from '@/lib/partner-deal-oversight';
 import { saveClientOwners } from '@/lib/owners';
 import { getStandingFollowerIds } from '@/lib/standing-followers';
+import { isRetiredDoc } from '@/lib/document-packages-shared';
 
 /**
  * Supabase admin client with elevated privileges
@@ -1100,10 +1101,14 @@ export async function POST(request: Request) {
     console.log(`📋 Total documents to request: ${allRequestedCodes.length} (${requestedFromForm.length} from form, ${requestedDocTags.length} dynamic)`);
 
     // Get the document IDs from required_documents table
-    const { data: docDefinitions, error: docLookupError } = await supabase_admin
+    // "*" so retired_at is read when it exists (migration 20261202) and the
+    // query still works before it does. Retired types are never requested.
+    const { data: allDocDefinitions, error: docLookupError } = await supabase_admin
       .from('required_documents')
-      .select('id, code')
+      .select('*')
       .in('code', allRequestedCodes);
+    const docDefinitions = (allDocDefinitions as { id: string; code: string; retired_at?: string | null }[] | null)
+      ?.filter((d) => !isRetiredDoc(d));
 
     if (docLookupError) {
       console.error('⚠️ Error looking up document definitions:', docLookupError);

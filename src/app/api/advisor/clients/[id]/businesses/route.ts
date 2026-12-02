@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { CLIENT_SCOPED_DOC_CODES } from "@/lib/document-scope";
+import { isRetiredDoc } from "@/lib/document-packages-shared";
 import { signWell } from "@/lib/signwell";
 import { CLIENT_API_ROLES, isScopedAdvisorRole } from "@/lib/auth/roles";
 
@@ -237,10 +238,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     Array.isArray(body.requested_doc_codes) ? body.requested_doc_codes : []
   ).filter((code: string) => !CLIENT_SCOPED_DOC_CODES.includes(code as any));
   if (docCodes.length > 0) {
-    const { data: docDefs } = await ctx.admin
+    // "*" so retired_at is read when it exists (migration 20261202); retired
+    // types are never requested.
+    const { data: allDocDefs } = await ctx.admin
       .from("required_documents")
-      .select("id, code")
+      .select("*")
       .in("code", docCodes);
+    const docDefs = ((allDocDefs ?? []) as { id: string; code: string; retired_at?: string | null }[]).filter(
+      (d) => !isRetiredDoc(d),
+    );
 
     if (docDefs && docDefs.length > 0) {
       const docRows = docDefs.map((d: any) => ({

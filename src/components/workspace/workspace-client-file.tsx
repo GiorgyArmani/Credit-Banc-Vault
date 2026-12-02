@@ -106,6 +106,7 @@ import { useLenderFolders } from "@/hooks/use-lender-folders";
 import { zipDocuments, downloadDocument } from "@/lib/document-download";
 import { DocumentGroupPicker } from "@/components/document-group-picker";
 import { useDocumentGroups } from "@/hooks/use-document-groups";
+import { isRetiredDoc } from "@/lib/document-packages-shared";
 import { ClientFileShell } from "@/components/client-file/client-file-shell";
 import { FileHeader, type HeaderAction, type HeaderMenuItem } from "@/components/client-file/file-header";
 import { FileTabs, type FileTabItem } from "@/components/client-file/file-tabs";
@@ -172,7 +173,7 @@ type CachedIdentity = {
 
 type CachedNavigable = { user_id: string; ids: string[]; expires_at: number };
 
-type CachedDocTypes = { items: { id: string; code: string; label: string }[]; expires_at: number };
+type CachedDocTypes = { items: { id: string; code: string; label: string; retired_at?: string | null }[]; expires_at: number };
 
 const IDENTITY_TTL_MS = 5 * 60 * 1000;
 const NAVIGABLE_TTL_MS = 60 * 1000;
@@ -421,7 +422,7 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
     const [approvals_raw, set_approvals_raw] = useState<{ doc_code: string; business_profile_id: string | null; funding_deal_id: string | null }[]>([]);
 
     // all-available-docs-state: Stores all possible document types for request
-    const [all_doc_types, set_all_doc_types] = useState<{ id: string; code: string; label: string }[]>([]);
+    const [all_doc_types, set_all_doc_types] = useState<{ id: string; code: string; label: string; retired_at?: string | null }[]>([]);
 
     // request-modal-state: UI controls for the request dialog
     const [is_request_modal_open, set_is_request_modal_open] = useState(false);
@@ -682,7 +683,8 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
     // requirement: it is not in scoped_required_docs, never offered by
     // Request, and never counts toward "docs approved".
     const requestable_doc_types = useMemo(
-        () => all_doc_types.filter((t) => t.code !== LENDER_DOCUMENTATION_DOC_CODE),
+        // Removed (retired) types stay in all_doc_types for the files that have them.
+        () => all_doc_types.filter((t) => t.code !== LENDER_DOCUMENTATION_DOC_CODE && !isRetiredDoc(t)),
         [all_doc_types]
     );
     const lender_documents = useMemo(
@@ -971,7 +973,7 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
                 ? Promise.resolve({ data: doc_types_cache.items, error: null as any })
                 : supabase
                     .from("required_documents")
-                    .select("id, code, label")
+                    .select("*") // "*" so retired_at is read once migration 20261202 is applied
                     .order("label", { ascending: true });
 
             const [

@@ -5,6 +5,7 @@ import { Loader2, Plus, X, Building2, DollarSign, AlertTriangle, FileCheck2, Tra
 import { toast } from "@/lib/toast";
 import { createClient } from "@/lib/supabase/client";
 import { CLIENT_SCOPED_DOC_CODES } from "@/lib/document-scope";
+import { isRetiredDoc } from "@/lib/document-packages-shared";
 import { FUNDING_OPTIONS } from "@/data/loan-types";
 import { packageForLoanTypes, FALLBACK_DOCUMENT_PACKAGE } from "@/data/program-document-packages";
 import { useDocumentPackages } from "@/hooks/use-document-packages";
@@ -110,12 +111,12 @@ export function AddBusinessModal({ client_vault_id, open, on_close, on_created }
     (async () => {
       const { data } = await supabase
         .from("required_documents")
-        .select("code, label, is_core")
+        .select("*") // "*" so retired_at is read once migration 20261202 is applied
         .order("is_core", { ascending: false })
         .order("label", { ascending: true });
-      const items = ((data || []) as DocOption[]).filter(
-        (d) => !CLIENT_SCOPED_DOC_CODES.includes(d.code as any)
-      );
+      const items = ((data || []) as (DocOption & { retired_at?: string | null })[])
+        .filter((d) => !CLIENT_SCOPED_DOC_CODES.includes(d.code as any) && !isRetiredDoc(d))
+        .map(({ code, label, is_core }) => ({ code, label, is_core }));
       set_all_doc_options(items);
       // Default-select the core docs so the advisor always requests the basics.
       set_requested_doc_codes(new Set(items.filter((d) => d.is_core).map((d) => d.code)));

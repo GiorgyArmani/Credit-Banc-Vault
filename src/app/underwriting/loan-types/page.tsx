@@ -20,6 +20,7 @@ import { loadDocumentPackages } from "@/lib/document-packages";
 import {
   isBuiltInLoanType,
   isRequestableDocCode,
+  isRetiredDoc,
   loanTypesFor,
 } from "@/lib/document-packages-shared";
 import {
@@ -42,15 +43,18 @@ export default async function LoanTypesPage() {
   const db = createAdminClient();
   const [{ packages, overrides, degraded }, catalog_result] = await Promise.all([
     loadDocumentPackages(),
-    db.from("required_documents").select("code, label").order("label", { ascending: true }),
+    // "*" so this works before retired_at exists (migration 20261202).
+    db.from("required_documents").select("*").order("label", { ascending: true }),
   ]);
 
   if (catalog_result.error) {
     console.error("loan-types: document catalog read failed:", catalog_result.error);
   }
-  const catalog = ((catalog_result.data ?? []) as CatalogDoc[]).filter((d) =>
-    isRequestableDocCode(d.code),
-  );
+  const all_docs = ((catalog_result.data ?? []) as (CatalogDoc & { retired_at?: string | null })[])
+    .filter((d) => isRequestableDocCode(d.code))
+    .map((d) => ({ code: d.code, label: d.label, retired: isRetiredDoc(d) }));
+  const catalog: CatalogDoc[] = all_docs.filter((d) => !d.retired).map(({ code, label }) => ({ code, label }));
+  const retired_docs: CatalogDoc[] = all_docs.filter((d) => d.retired).map(({ code, label }) => ({ code, label }));
 
   // Who made each edit, for the "Edited by" line.
   const editor_ids = [...new Set(overrides.map((o) => o.updated_by).filter((id): id is string => !!id))];
@@ -126,6 +130,7 @@ export default async function LoanTypesPage() {
       <LoanTypeDocumentsManager
         entries={entries}
         catalog={catalog}
+        retired_docs={retired_docs}
         baseline_codes={[...FALLBACK_DOCUMENT_PACKAGE.codes]}
       />
     </div>

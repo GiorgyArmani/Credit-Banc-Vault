@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { syncOutstandingDocuments } from "@/lib/outstanding-documents";
 import { isClientScopedDoc } from "@/lib/document-scope";
 import { LENDER_DOCUMENTATION_DOC_CODE } from "@/lib/document-groups";
+import { isRetiredDoc } from "@/lib/document-packages-shared";
 
 export const dynamic = 'force-dynamic';
 
@@ -139,7 +140,7 @@ export async function POST(request: Request) {
             // Look up document in required_documents by ghl_tag
             const { data: docData, error: docError } = await supabase
                 .from("required_documents")
-                .select("id, code, label, ghl_tag")
+                .select("*") // "*" so retired_at is read once migration 20261202 is applied
                 .eq("ghl_tag", tag)
                 .eq("is_core", false) // Only dynamic documents
                 .maybeSingle();
@@ -151,8 +152,9 @@ export async function POST(request: Request) {
             });
 
             // Only process if document type exists in our database. Lender
-            // Documentation is never a client requirement, whatever GHL says.
-            if (docData && docData.code !== LENDER_DOCUMENTATION_DOC_CODE) {
+            // Documentation is never a client requirement, whatever GHL says,
+            // and a retired (removed) type is never requested again.
+            if (docData && docData.code !== LENDER_DOCUMENTATION_DOC_CODE && !isRetiredDoc(docData)) {
                 // Fan-out target list:
                 //   • client-scoped codes (DL/MyScoreIQ/PFS) → one row anchored
                 //     on the primary business. Read paths ignore business_profile_id

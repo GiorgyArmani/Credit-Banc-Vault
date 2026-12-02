@@ -5,13 +5,14 @@ import { assertNotReadOnly } from "@/lib/read-only-accounts";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { ghlAddTags, ghlUpdateContact } from "@/lib/ghl-api";
+import { ghlAddTags, ghlRemoveTags, ghlUpdateContact } from "@/lib/ghl-api";
 import { formatPhoneUS, isValidUsPhone, toE164 } from "@/lib/phone";
 import { syncUnifiedClientData } from "@/lib/user-management";
 import { updateLoanStatus } from "@/app/actions/pipeline";
 import { ghlSyncDocument } from "@/lib/ghl-document-sync";
 import { isClientScopedDoc } from "@/lib/document-scope";
 import { LENDER_DOCUMENTATION_DOC_CODE } from "@/lib/document-groups";
+import { isRetiredDoc } from "@/lib/document-packages-shared";
 import { getActiveDeal, getOrCreateActiveDeal, isDealFunded } from "@/lib/funding-deals";
 import { resolveCatchAllAdvisor } from "@/lib/catch-all-advisor";
 import { send_file_reassignment_notification } from "@/lib/email";
@@ -262,11 +263,20 @@ export async function requestDocuments(
         // 3. Get document details for GHL tagging
         const { data: docDefs, error: docsError } = await supabase
             .from("required_documents")
-            .select("id, code, ghl_tag")
+            .select("*") // "*" so retired_at is read once migration 20261202 is applied
             .in("id", documentIds);
 
         if (docsError || !docDefs || docDefs.length === 0) {
             throw new Error("Selected document types not found");
+        }
+
+        const retired = (docDefs as { code: string; label?: string | null; retired_at?: string | null }[]).filter(
+            (d) => isRetiredDoc(d)
+        );
+        if (retired.length > 0) {
+            throw new Error(
+                `${retired.map((d) => d.label ?? d.code).join(", ")} ${retired.length === 1 ? "has" : "have"} been removed and can't be requested any more — refresh the page`
+            );
         }
 
         // Lender Documentation is what LENDERS send us — it is never asked of
@@ -1433,7 +1443,7 @@ export async function removeRequestedDocument(clientId: string, documentCode: st
         // 2. Verify advisor ownership
         const { data: client, error: clientError } = await supabase
             .from("client_data_vault")
-            .select("id, advisor_id, user_id")
+            .select("id, advisor_id, user_id, ghl_contact_id")
             .eq("id", clientId)
             .single();
 
@@ -1452,7 +1462,7 @@ export async function removeRequestedDocument(clientId: string, documentCode: st
         // 3. Get document ID from code
         const { data: docDef, error: docDefError } = await supabase
             .from("required_documents")
-            .select("id")
+            .select("id, ghl_tag")
             .eq("code", documentCode)
             .single();
 
@@ -1476,20 +1486,46 @@ export async function removeRequestedDocument(clientId: string, documentCode: st
             ? primaryId
             : (businessProfileId ?? primaryId);
 
-        // 4. Delete from client_dynamic_documents, scoped to this business.
-        const deleteQuery = supabaseAdmin
+        // 4. CLOSE the slot (is_active=false), scoped to this business — never
+        // delete it. The GHL tag webhook re-inserts any requested_* slot that
+        // has no row (insert-only, ON CONFLICT DO NOTHING), so a deleted slot
+        // came back on the contact's next tag change. A closed row is a
+        // tombstone the webhook can't reopen; requestDocuments' upsert sets
+        // is_active=true, so staff can still re-request it deliberately.
+        const closeQuery = supabaseAdmin
             .from("client_dynamic_documents")
-            .delete()
+            .update({ is_active: false })
             .eq("user_id", client.user_id)
             .eq("document_id", docDef.id);
         if (resolvedBusinessProfileId) {
-            deleteQuery.eq("business_profile_id", resolvedBusinessProfileId);
+            closeQuery.eq("business_profile_id", resolvedBusinessProfileId);
         } else {
-            deleteQuery.is("business_profile_id", null);
+            closeQuery.is("business_profile_id", null);
         }
-        const { error: deleteError } = await deleteQuery;
+        const { error: closeError } = await closeQuery;
 
-        if (deleteError) throw new Error(`Failed to remove document request: ${deleteError.message}`);
+        if (closeError) throw new Error(`Failed to remove document request: ${closeError.message}`);
+
+        // 4.1 Stop GHL chasing the client for it: drop the requested_* tag once
+        // no business on this client still has the slot open, then refresh the
+        // outstanding-docs field. Best-effort — the vault is already correct.
+        if (client.ghl_contact_id && process.env.GHL_TOKEN) {
+            try {
+                const { count: stillOpen } = await supabaseAdmin
+                    .from("client_dynamic_documents")
+                    .select("id", { count: "exact", head: true })
+                    .eq("user_id", client.user_id)
+                    .eq("document_id", docDef.id)
+                    .eq("is_active", true);
+                const tag = docDef.ghl_tag || `requested_${documentCode}`;
+                if (!stillOpen) await ghlRemoveTags(client.ghl_contact_id, [tag]);
+
+                const { syncOutstandingDocuments } = await import("@/lib/outstanding-documents");
+                await syncOutstandingDocuments(client.user_id, client.ghl_contact_id, process.env.GHL_TOKEN);
+            } catch (ghlError) {
+                console.error("GHL sync after document removal failed (non-fatal):", ghlError);
+            }
+        }
 
         // 5. Check if completion is now 100% and update status if needed
         // (Optional: we could leave it as is and let the UI/advisor handle it,
