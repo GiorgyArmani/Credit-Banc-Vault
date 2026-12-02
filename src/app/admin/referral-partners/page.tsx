@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Users2 } from "lucide-react";
 import { partnerStageFor } from "@/lib/partner-pipeline";
+import { loadPartnerLastDeals } from "@/lib/partner-nudges/last-deal";
 import {
   ReferralPartnersManager,
   type PartnerRow,
@@ -112,6 +113,12 @@ export default async function AdminReferralPartnersPage() {
     referralCounts.set(key, bucket);
   }
 
+  // Last deal per partner — a failed read shows "no deal yet", not a blank page.
+  const lastDeals = await loadPartnerLastDeals(db).catch((err) => {
+    console.error("[referral-partners] last-deal read failed:", err);
+    return new Map<string, string>();
+  });
+
   const rows: PartnerRow[] = (data ?? []).map((r) => {
     const counts = referralCounts.get(r.id) ?? { total: 0, funded: 0 };
     return {
@@ -143,6 +150,7 @@ export default async function AdminReferralPartnersPage() {
       onboarding_completed_at: complianceById.get(r.id)?.onboarding_completed_at ?? null,
       referral_count: counts.total,
       funded_count: counts.funded,
+      last_deal_at: lastDeals.get(r.id) ?? null,
     };
   });
 

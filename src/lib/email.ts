@@ -4,6 +4,7 @@ import path from 'path';
 import { getStep, type PostFundingBlock, type PostFundingLink } from '@/lib/post-funding/steps';
 import { resolveSignature } from '@/lib/post-funding/signatures';
 import { postFundingLinks } from '@/lib/post-funding/links';
+import { getNudgeStep, partnerFirstName } from '@/lib/partner-nudges/steps';
 
 /**
  * Interface for client welcome email data
@@ -2632,6 +2633,86 @@ export async function send_post_funding_email(data: PostFundingEmailData) {
     ],
     // Passing `headers` REPLACES the transport defaults, so the tracking
     // opt-outs from create_smtp_transporter must be restated here.
+    headers: {
+      "X-Mailgun-Track-Clicks": "no",
+      "X-Mailgun-Track-Opens": "no",
+      "List-Unsubscribe": `<${data.one_click_unsubscribe_url}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  });
+}
+
+/**
+ * ============================================================================
+ * REFERRAL PARTNER NUDGES ("haven't heard from you")
+ * ============================================================================
+ * A short personal note from Luigi to a referral partner who has gone quiet.
+ * Deliberately plain — no hero, no buttons — so it reads like a real email.
+ * Copy and schedule: src/lib/partner-nudges/steps.ts.
+ */
+export interface PartnerNudgeEmailData {
+  step: number;
+  partner_name: string;
+  partner_email: string;
+  unsubscribe_url: string;
+  one_click_unsubscribe_url: string;
+}
+
+export function generate_partner_nudge_email_html(data: PartnerNudgeEmailData): string {
+  // Paragraphs carry the partner's (admin-entered) name: built from the raw
+  // value and escaped exactly once below.
+  const first_name = partnerFirstName(data.partner_name);
+  // MUST come first for every other field. See [[email_html_escaping]].
+  data = escape_email_strings(data);
+  const step = getNudgeStep(data.step);
+  const { signature } = resolveSignature(null); // always Luigi
+  const paragraphs = step
+    .body(first_name)
+    .map((p) => `<p style="margin: 0 0 14px;">${escape_html(p)}</p>`)
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${escape_html(step.subject)}</title></head>
+<body style="margin: 0; padding: 24px 16px; font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.55; color: #1f2937; background-color: #ffffff;">
+  <div style="max-width: 600px;">
+    ${paragraphs}
+    <div style="margin-top: 8px;">${signature.html}</div>
+    <p style="margin: 24px 0 0; font-size: 11px; color: #9ca3af;">
+      You're receiving this as a Credit Banc referral partner.
+      <a href="${data.unsubscribe_url}" style="color: #9ca3af;">Stop these check-ins</a>.
+    </p>
+  </div>
+</body>
+</html>`;
+}
+
+export function generate_partner_nudge_email_text(data: PartnerNudgeEmailData): string {
+  const step = getNudgeStep(data.step);
+  const { signature } = resolveSignature(null);
+  return [
+    ...step.body(partnerFirstName(data.partner_name)),
+    [signature.name, signature.title, signature.phone, signature.replyTo].join("\n"),
+    `---\nYou're receiving this as a Credit Banc referral partner.\nStop these check-ins: ${data.unsubscribe_url}`,
+  ]
+    .map((para) => para.split("\n").map((line) => wrap_plain_text(line)).join("\n"))
+    .join("\n\n");
+}
+
+export async function send_partner_nudge_email(data: PartnerNudgeEmailData) {
+  const transporter = create_smtp_transporter();
+  const from_email = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "";
+  const { signature } = resolveSignature(null);
+
+  return await transporter.sendMail({
+    // From Luigi by name on our sending domain; replies land in his inbox.
+    from: { name: signature.name, address: from_email },
+    replyTo: signature.replyTo,
+    to: data.partner_email,
+    subject: getNudgeStep(data.step).subject,
+    html: generate_partner_nudge_email_html(data),
+    text: generate_partner_nudge_email_text(data),
+    // Passing `headers` REPLACES the transport defaults — restate the tracking opt-outs.
     headers: {
       "X-Mailgun-Track-Clicks": "no",
       "X-Mailgun-Track-Opens": "no",

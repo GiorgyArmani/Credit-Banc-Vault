@@ -62,9 +62,46 @@ export interface PartnerRow {
   last_login_at: string | null;
   referral_count: number;
   funded_count: number;
+  /** Newest deal from this partner in the Vault (file or new round); null = none. */
+  last_deal_at: string | null;
 }
 
 type Filter = "all" | "portal" | "no-link" | "unpriced";
+
+const fmtDate = (iso: string | null) =>
+  // Fixed time zone so the server render and the browser agree (hydration).
+  iso
+    ? new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "America/New_York",
+      })
+    : "";
+
+/** CSV for Luigi's check-ins, in the on-screen order. */
+function downloadPartnersCsv(rows: PartnerRow[]) {
+  const cell = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [
+    ["Name", "Company", "Email", "Phone", "Referred", "Funded", "Last deal", "Active"],
+    ...rows.map((r) => [
+      r.name,
+      r.company,
+      r.email,
+      r.phone,
+      r.referral_count,
+      r.funded_count,
+      r.last_deal_at ? r.last_deal_at.slice(0, 10) : "",
+      r.active ? "yes" : "no",
+    ]),
+  ].map((l) => l.map(cell).join(","));
+  const url = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/csv" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `referral-partners-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 // 103 partners and growing. A single scrolling list buries the controls that
 // matter (search, filters, bulk onboarding) under a wall of rows and gives no
@@ -92,6 +129,7 @@ export function ReferralPartnersManager({
   const [rows, setRows] = useState<PartnerRow[]>(initial);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  const [sortByLastDeal, setSortByLastDeal] = useState(false);
   const [page, setPage] = useState(1);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
@@ -126,6 +164,13 @@ export function ReferralPartnersManager({
       return r.referral_count > 0 && (!r.commission_type || r.commission_value === null);
     return true;
   });
+  // Oldest last deal first = who to call; partners with no Vault deal go last.
+  if (sortByLastDeal) {
+    filtered.sort((a, b) => {
+      if (!a.last_deal_at || !b.last_deal_at) return a.last_deal_at ? -1 : b.last_deal_at ? 1 : 0;
+      return Date.parse(a.last_deal_at) - Date.parse(b.last_deal_at);
+    });
+  }
 
   const activeCount = rows.filter((r) => r.active).length;
   const portalCount = rows.filter((r) => r.portal_enabled).length;
@@ -143,7 +188,7 @@ export function ReferralPartnersManager({
     setPage(1);
     setExpandedId(null);
     setConfirmingDeleteId(null);
-  }, [query, filter]);
+  }, [query, filter, sortByLastDeal]);
 
   function goToPage(n: number) {
     setPage(Math.min(Math.max(1, n), pageCount));
@@ -267,6 +312,7 @@ export function ReferralPartnersManager({
             last_login_at: null,
             referral_count: 0,
             funded_count: 0,
+            last_deal_at: null,
           },
         ].sort((a, b) => a.name.localeCompare(b.name));
       });
@@ -544,6 +590,25 @@ export function ReferralPartnersManager({
               {label}
             </button>
           ))}
+          <button
+            onClick={() => setSortByLastDeal((v) => !v)}
+            aria-pressed={sortByLastDeal}
+            title="Partners who've been quiet longest come first"
+            className={
+              sortByLastDeal
+                ? "px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-900 text-white"
+                : "px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800"
+            }
+          >
+            Quietest first
+          </button>
+          <button
+            onClick={() => downloadPartnersCsv(filtered)}
+            disabled={filtered.length === 0}
+            className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800 disabled:opacity-50"
+          >
+            Export CSV
+          </button>
         </div>
       </div>
 
@@ -633,6 +698,7 @@ export function ReferralPartnersManager({
                           )}
                           {" · "}
                           {r.referral_count} referred · {r.funded_count} funded
+                          {r.last_deal_at && ` · last deal ${fmtDate(r.last_deal_at)}`}
                           {" · "}
                           {commissionLabel(r)}
                         </span>

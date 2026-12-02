@@ -235,16 +235,22 @@ export type NextAction =
  * Decide what a funded round needs right now, given the steps already recorded
  * for it (sent OR skipped). See the WINDOWS note at the top of this file.
  */
-export function nextAction(fundedAt: Date, recorded: ReadonlySet<number>, now: Date): NextAction {
+export function nextAction(
+  fundedAt: Date,
+  recorded: ReadonlySet<number>,
+  now: Date,
+  // Also schedules the referral-partner nudges (src/lib/partner-nudges.ts).
+  steps: readonly { step: number; day: number }[] = POST_FUNDING_STEPS,
+): NextAction {
   const skip: number[] = [];
   const funded = fundedAt.getTime();
 
-  for (let i = 0; i < POST_FUNDING_STEPS.length; i++) {
-    const s = POST_FUNDING_STEPS[i];
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
     if (recorded.has(s.step)) continue;
 
     const opens = funded + s.day * DAY_MS;
-    const nextDay = POST_FUNDING_STEPS[i + 1]?.day ?? s.day + LAST_STEP_WINDOW_DAYS;
+    const nextDay = steps[i + 1]?.day ?? s.day + LAST_STEP_WINDOW_DAYS;
     const closes = funded + nextDay * DAY_MS;
 
     if (now.getTime() < opens) return { kind: "wait", step: s.step, dueAt: new Date(opens), skip };
