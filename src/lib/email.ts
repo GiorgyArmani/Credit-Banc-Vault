@@ -1,6 +1,8 @@
 // src/lib/email.ts
 import nodemailer from 'nodemailer';
 import path from 'path';
+import { isSandbox } from '@/lib/env';
+import { sandboxMailTransport } from '@/lib/sandbox/mail';
 import { getStep, type PostFundingBlock, type PostFundingLink } from '@/lib/post-funding/steps';
 import { resolveSignature } from '@/lib/post-funding/signatures';
 import { postFundingLinks } from '@/lib/post-funding/links';
@@ -156,6 +158,7 @@ export interface ClientVaultSubmittedData {
  * override X-Mailgun-Track-Clicks on that specific send — not here.)
  */
 function create_smtp_transporter() {
+  if (isSandbox()) return sandboxMailTransport() as unknown as ReturnType<typeof nodemailer.createTransport>;
   return nodemailer.createTransport(
     {
       host: process.env.SMTP_HOST || 'smtp.mailgun.org',

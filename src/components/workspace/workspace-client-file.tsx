@@ -2380,6 +2380,8 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
                                     <PanelCard title="Lenders & responses">
                                         <AdminLenderReviewCard
                                             clientId={client_profile.id}
+                                            businessProfileId={active_business_id}
+                                            activeDealId={active_deal_id}
                                             onEditProfile={() => set_is_edit_modal_open(true)}
                                             refreshKey={lender_panel_refresh}
                                         />

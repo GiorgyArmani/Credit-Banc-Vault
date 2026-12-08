@@ -9,6 +9,7 @@ import { requireStaff } from "@/lib/auth/require-staff";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadLenderApiSource } from "@/lib/lender-api/source";
 import { buildPreview } from "@/lib/lender-api/submissions";
+import { recoverSsnFromSignedApplication } from "@/lib/lender-api/signed-application-ssn";
 import { notAvailable, resolveProviderForAssignment } from "@/lib/lender-api/route-helpers";
 
 export const dynamic = "force-dynamic";
@@ -24,8 +25,14 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     // the full vault (SSN included) is ever loaded.
     const provider = await resolveProviderForAssignment(admin, id);
     if (!provider) return notAvailable();
-    const source = await loadLenderApiSource(admin, id);
+    let source = await loadLenderApiSource(admin, id);
     if (!source) return notAvailable();
+
+    // No SSN on the file: take the one the client typed on their signed
+    // application, so underwriting is not asked to retype the client's own data.
+    if (!source.resolved.values.ssn && (await recoverSsnFromSignedApplication(admin, source.vault))) {
+      source = (await loadLenderApiSource(admin, id)) ?? source;
+    }
 
     const body = await buildPreview(admin, provider, source);
     return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });

@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown, Loader2, PlusCircle, RefreshCw, Trophy } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { useDocumentPackages } from "@/hooks/use-document-packages";
@@ -106,6 +107,8 @@ export function FundingRoundsCard({
   // Same shape as the client / add-business pickers: multi-select from the
   // canonical product list, stored as a comma-joined string on the deal.
   const [loan_types, set_loan_types] = useState<string[]>([]);
+  // Lender rows ticked to join the next round (ids of their latest assignment).
+  const [carry_ids, set_carry_ids] = useState<Set<string>>(new Set());
   // Built-in loan types plus any added on the Loan Types page.
   const { loanTypes: loan_type_options } = useDocumentPackages();
 
@@ -157,7 +160,29 @@ export function FundingRoundsCard({
   const lender_groups = new Map(
     groupByRound(lenders, deals).map((g) => [g.deal_id, g.rows])
   );
+  // Lenders that can be carried into the next round: one entry per program
+  // (lenders arrive newest-first, so the latest verdict wins), minus anything
+  // the matcher rejected or an admin removed — those were never on the file.
+  const carry_candidates: LenderAssignmentRow[] = [];
+  const seen_programs = new Set<string>();
+  for (const l of lenders) {
+    if (l.decision === "rejected" || l.admin_review === "rejected") continue;
+    const key = `${l.lender_name}|${l.specialty ?? ""}|${l.tier_label ?? ""}`;
+    if (seen_programs.has(key)) continue;
+    seen_programs.add(key);
+    carry_candidates.push(l);
+  }
+
   if (!businessProfileId || (!has_history && !has_lenders && !loading)) return null;
+
+  function toggle_carry(id: string, on: boolean) {
+    set_carry_ids((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
 
   async function start_round() {
     if (!businessProfileId) return;
@@ -171,6 +196,7 @@ export function FundingRoundsCard({
           body: JSON.stringify({
             capital_requested: amount.trim() || null,
             proposed_loan_type: loan_types.length > 0 ? loan_types.join(", ") : null,
+            carry_lender_ids: Array.from(carry_ids),
           }),
         }
       );
@@ -179,7 +205,15 @@ export function FundingRoundsCard({
         toast.error(data?.error || "Failed to start the funding round");
         return;
       }
-      toast.success("New round opened · documents on file carried over");
+      const carried = Number(data.carried_lenders) || 0;
+      toast.success(
+        `New round opened · documents on file carried over` +
+          (carried > 0 ? ` · ${carried} lender${carried === 1 ? "" : "s"} carried over` : "")
+      );
+      // The round exists either way; a failed lender carry must still be seen.
+      if (data.warning) toast.error(data.warning);
+      // What the PTL flow sent to the client (or could not) for this round.
+      if (data.notice) toast.warning(data.notice, { duration: 8000 });
       set_open(false);
       set_amount("");
       set_loan_types([]);
@@ -217,6 +251,15 @@ export function FundingRoundsCard({
                   .map((t) => t.trim())
                   .filter((t) => loan_type_options.includes(t));
                 set_loan_types(previous);
+                // Pre-tick the lenders that said yes last time — the ones a
+                // renewal normally goes back to. Everything else is opt-in.
+                set_carry_ids(
+                  new Set(
+                    carry_candidates
+                      .filter((l) => l.status === "approved_by_lender" || l.status === "funded")
+                      .map((l) => l.id)
+                  )
+                );
                 set_open(true);
               }}
               className="h-8 rounded-lg text-[9px] font-black uppercase tracking-widest border-emerald-200 text-emerald-700 hover:bg-emerald-50"
@@ -437,6 +480,44 @@ export function FundingRoundsCard({
                 </p>
               )}
             </div>
+            {carry_candidates.length > 0 && (
+              <div className="grid gap-2">
+                <Label>Lenders to carry over ({carry_ids.size} selected)</Label>
+                <p className="text-[11px] text-slate-500">
+                  Ticked lenders join the new round ready to submit. The rest stay in the
+                  previous round&apos;s history and can still be added later.
+                </p>
+                <ul className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100">
+                  {carry_candidates.map((l) => {
+                    const status = l.status as LenderStatus;
+                    return (
+                      <li key={l.id}>
+                        <label className="flex items-center gap-2 px-3 py-2 cursor-pointer hover:bg-slate-50">
+                          <Checkbox
+                            checked={carry_ids.has(l.id)}
+                            onCheckedChange={(c) => toggle_carry(l.id, c === true)}
+                          />
+                          <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-slate-800">
+                            {l.lender_name}
+                            {l.specialty ? (
+                              <span className="font-medium text-slate-400"> · {l.specialty}</span>
+                            ) : null}
+                          </span>
+                          <span
+                            className={clsx(
+                              "shrink-0 text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full",
+                              LENDER_PILL[status] ?? "bg-slate-100 text-slate-500"
+                            )}
+                          >
+                            {LENDER_STATUS_LABEL[status] ?? status}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
 
           <DialogFooter>

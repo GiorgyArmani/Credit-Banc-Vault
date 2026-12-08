@@ -154,7 +154,7 @@ export function SignContractDialog({
                 Sign Your Application — {current.business_name}
               </h2>
               <p className="text-sm text-amber-900/70 font-bold mt-0.5">
-                Your advisor added this business to your file. Sign below to continue.
+                Your advisor has this application ready for you. Sign below to continue.
               </p>
             </div>
           </div>

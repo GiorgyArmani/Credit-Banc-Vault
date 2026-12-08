@@ -1,7 +1,7 @@
 // The role model, in one place. Client-safe: no crypto, no service-role client,
 // no secrets — this is imported by browser components as well as server code.
 //
-// Nine roles. See [[role_model]]. Never reference a role string that isn't here;
+// Ten roles. See [[role_model]]. Never reference a role string that isn't here;
 // the database CHECK constraint on users.role rejects anything else, and a typo'd
 // role in a comparison fails SILENTLY (the user simply never matches).
 //
@@ -13,6 +13,7 @@
 //   partner_plus     an EXTERNAL paying advisor ($100/mo, Stripe) working own deals at /desk
 //   referral_partner an external partner, read-only referral portal
 //   affiliate        public affiliate program
+//   iso              an EXTERNAL ISO/broker org member; submits deals via /api/v1 + /iso portal
 //   free             clients
 //
 // partner_advisor is the one that needs care. They are external people — CPAs and
@@ -30,6 +31,7 @@ export const ALL_ROLES = [
   "partner_plus",
   "referral_partner",
   "affiliate",
+  "iso",
   "free",
 ] as const;
 
@@ -166,5 +168,6 @@ export const ROLE_DISPLAY_LABEL: Record<UserRole, string> = {
   partner_plus: "Partner+",
   referral_partner: "Referral Partner",
   affiliate: "Affiliate",
+  iso: "ISO Partner",
   free: "Client",
 };

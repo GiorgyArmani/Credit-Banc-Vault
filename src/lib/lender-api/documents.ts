@@ -41,6 +41,21 @@ export interface ApprovalRow {
   funding_deal_id: string | null;
 }
 
+/** Our own lender-facing funding application (agreement page removed), uploaded by UW. */
+export const LENDER_APPLICATION_DOC_CODE = "funding_application_lenders";
+const LENDER_APPLICATION_LABEL = "Funding Application (lender version)";
+/** The client-signed application. Stands down when a lender version is on file. */
+const CLIENT_APPLICATION_DOC_CODES: readonly string[] = ["funding_application", "signed_application"];
+
+/**
+ * The code a provider sees. Every provider maps "funding_application" to its
+ * application type, so the lender version goes out as the application everywhere
+ * without each lender module having to know the code.
+ */
+export function providerDocCode(code: string | null): string | null {
+  return code === LENDER_APPLICATION_DOC_CODE ? "funding_application" : code;
+}
+
 const DOCUMENT_COLUMNS =
   "id, name, custom_label, doc_code, category, business_profile_id, funding_deal_id, status, document_group_id, storage_path, type";
 
@@ -58,13 +73,20 @@ export function selectSubmittable(args: {
   const { rows, approvals, businessProfileId } = args;
   const out: SubmittableDocument[] = [];
 
-  for (const row of rows) {
+  const offered = rows.filter((row) => {
     const code = row.doc_code ?? row.category;
-    if (!code) continue;
-    if (row.status === "rejected") continue;
-    if (!matchesActiveBusiness(row.business_profile_id, businessProfileId, code)) continue;
+    if (!code) return false;
+    if (row.status === "rejected") return false;
+    if (!matchesActiveBusiness(row.business_profile_id, businessProfileId, code)) return false;
     // Another lender's branded app / COI never goes out, not even as an option.
-    if (!isLenderDocumentAllowedFor(code, args.groupNameFor?.(row.document_group_id) ?? null, args.lenderName)) continue;
+    return isLenderDocumentAllowedFor(code, args.groupNameFor?.(row.document_group_id) ?? null, args.lenderName);
+  });
+  const hasLenderApplication = offered.some((r) => (r.doc_code ?? r.category) === LENDER_APPLICATION_DOC_CODE);
+
+  for (const row of offered) {
+    const code = (row.doc_code ?? row.category)!;
+    const isLenderApplication = code === LENDER_APPLICATION_DOC_CODE;
+    const isClientApplication = CLIENT_APPLICATION_DOC_CODES.includes(code);
 
     const approved = approvals.some(
       (a) =>
@@ -77,9 +99,13 @@ export function selectSubmittable(args: {
       file_name: row.custom_label || row.name || "Document",
       label: args.labelFor(code, row.document_group_id),
       doc_code: code,
-      tags: args.tagsForDocCode(code),
+      tags: args.tagsForDocCode(providerDocCode(code)),
       stampable: isStampable(row.type, row.name),
-      preselected: approved,
+      // The lender version is the application we send: ticked by default (UW
+      // uploaded it for exactly this), and the client-signed one stands down.
+      // Both stay tickable, so UW still chooses which goes out.
+      preselected: isLenderApplication || (approved && !(isClientApplication && hasLenderApplication)),
+      application: isLenderApplication || isClientApplication,
     });
   }
 
@@ -121,7 +147,12 @@ async function loadRows(admin: AdminClient, source: LenderApiSource) {
     rows: existing,
     approvals: (approvals ?? []) as ApprovalRow[],
     labelFor: (code: string, groupId: string | null) =>
-      groupScopedCategoryLabel(labelByCode.get(code) || code, groupId, groups),
+      groupScopedCategoryLabel(
+        // The lender version has no required_documents row (it is never requested).
+        labelByCode.get(code) || (code === LENDER_APPLICATION_DOC_CODE ? LENDER_APPLICATION_LABEL : code),
+        groupId,
+        groups
+      ),
     groupNameFor: (groupId: string | null) => (groupId ? groups.get(groupId)?.name ?? null : null),
   };
 }
@@ -204,7 +235,7 @@ export async function prepareOutboundDocuments(
       documentId: id,
       filename,
       url: signed.signedUrl,
-      docCode: row.doc_code ?? row.category,
+      docCode: providerDocCode(row.doc_code ?? row.category),
       stamped: serve.stamped,
     });
   }

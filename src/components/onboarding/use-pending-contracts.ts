@@ -11,9 +11,10 @@ export interface PendingContract {
 }
 
 /**
- * Lists unsigned Signwell contracts for additional businesses attached to
- * the given client vault. Primary business is excluded — its contract is
- * the initial onboarding contract and is handled by OnboardingGate.
+ * Lists unsigned per-deal Signwell contracts on the given client vault: those
+ * of additional businesses, plus a primary business whose loan type was edited
+ * to Personal Term Loan after onboarding. The primary's initial onboarding
+ * contract is not one of these — OnboardingGate handles it.
  *
  * Shared between the auto-opening modal and the fallback banner so both
  * stay in sync (avoiding a state where the modal closes but the banner
@@ -55,24 +56,27 @@ export function usePendingContracts(clientVaultId: string | null, refreshKey: nu
         .select("id, company_name, is_primary")
         .eq("client_vault_id", clientVaultId);
 
-      const nonPrimary = (bizRows ?? []).filter((b: any) => !b.is_primary);
-      if (nonPrimary.length === 0) {
+      const businesses = bizRows ?? [];
+      if (businesses.length === 0) {
         if (!cancelled) { setPending([]); setLoaded(true); }
         return;
       }
-      const nonPrimaryIds = nonPrimary.map((b: any) => b.id);
 
       const { data: dealRows } = await supabase
         .from("funding_deals")
-        .select("id, business_profile_id, contract_url, contract_completed")
-        .in("business_profile_id", nonPrimaryIds)
+        .select("id, business_profile_id, contract_url, contract_completed, signwell_envelope_id")
+        .in("business_profile_id", businesses.map((b: any) => b.id))
         .eq("contract_completed", false)
         .not("contract_url", "is", null);
 
       const list: PendingContract[] = (dealRows ?? [])
         .map((d: any) => {
-          const biz = nonPrimary.find((b: any) => b.id === d.business_profile_id);
+          const biz = businesses.find((b: any) => b.id === d.business_profile_id);
           if (!biz) return null;
+          // Primary deals from before per-deal contracts hold a backfilled copy
+          // of the ONBOARDING url, never marked complete (7 in prod, Dec 2026).
+          // Only a per-deal envelope carries signwell_envelope_id.
+          if (biz.is_primary && !d.signwell_envelope_id) return null;
           return {
             funding_deal_id: d.id,
             business_profile_id: biz.id,

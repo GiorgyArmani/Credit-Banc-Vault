@@ -1544,6 +1544,10 @@ export default function ClientSignupForm() {
                   {/* Additional Owners (Conditional) */}
                   {number_of_owners === "More than one" && (
                     <>
+                      <p className="text-xs font-bold leading-relaxed text-emerald-900/60">
+                        Co-owner documents will be requested too — the client uploads each additional
+                        owner&apos;s documents to the vault.
+                      </p>
                       {/* Owner 2 */}
                       <div className="bg-emerald-50/20 p-8 rounded-[2rem] border border-emerald-50">
                         <h4 className="text-lg font-black text-emerald-950 uppercase tracking-tight mb-6">Owner 2</h4>

@@ -45,7 +45,7 @@ export function PendingContractsBanner({ clientVaultId }: { clientVaultId: strin
               {pending.length === 1 ? "Application Ready to Sign" : `${pending.length} Applications Ready to Sign`}
             </h3>
             <p className="text-sm text-amber-900/70 font-bold mt-1">
-              Your advisor added {pending.length === 1 ? "a new business" : "additional businesses"} to your file. Sign the application{pending.length === 1 ? "" : "s"} below to keep things moving.
+              Your advisor has {pending.length === 1 ? "a new application" : "new applications"} ready for you. Sign {pending.length === 1 ? "it" : "them"} below to keep things moving.
             </p>
           </div>
         </div>

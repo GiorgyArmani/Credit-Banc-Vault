@@ -93,6 +93,13 @@ export function isLenderDocumentAllowedFor(
   return lenderNamesMatch(group_name, lender_name);
 }
 
+/**
+ * The field for the OTHER owners' paperwork (their licence and whatever else a
+ * lender asks of them), grouped per owner. Requested automatically when a file
+ * is created with more than one owner. Seeded by migration 20261208.
+ */
+export const CO_OWNER_DOCUMENTS_DOC_CODE = "co_owner_documents";
+
 /* ========================================================================== *
  * The row
  * ========================================================================== */
@@ -253,6 +260,16 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
     nicknameLabel: "Role",
     nicknamePlaceholder: "Role (e.g. Owner, Guarantor)",
     helpText: "Group each licence under the person it belongs to.",
+  },
+
+  [CO_OWNER_DOCUMENTS_DOC_CODE]: {
+    noun: "Owner",
+    nounPlural: "Owners",
+    nameLabel: "Owner's full name",
+    namePlaceholder: "Owner's full name",
+    nicknameLabel: "Ownership",
+    nicknamePlaceholder: "Ownership (e.g. 40%)",
+    helpText: "Group each document under the owner it belongs to.",
   },
 
   pfs: {
@@ -416,6 +433,7 @@ export const MULTI_FILE_DOC_CODES = new Set<string>([
   "8821_4506",
   "balance_sheets",
   BANK_STATEMENTS_DOC_CODE,
+  CO_OWNER_DOCUMENTS_DOC_CODE,
   "credit_card_statements",
   "drivers_license",
   "equipment_invoice",

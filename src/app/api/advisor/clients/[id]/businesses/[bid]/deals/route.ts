@@ -24,6 +24,7 @@ import {
   startNewFundingRound,
 } from "@/lib/funding-deals";
 import { recordPipelineTransition } from "@/lib/pipeline-core";
+import { ptlSwitch, startPtlFlow, PTL_MIXED_NOTE } from "@/lib/ptl-flow";
 import {
   slackPostMessage,
   getUwUserIds,
@@ -55,8 +56,9 @@ async function announceNewRound(args: {
   deal: FundingDeal;
   previousDeal: FundingDeal | null;
   actorUserId: string;
+  carriedLenders: string[];
 }): Promise<void> {
-  const { admin, clientVaultId, companyName, deal, previousDeal, actorUserId } = args;
+  const { admin, clientVaultId, companyName, deal, previousDeal, actorUserId, carriedLenders } = args;
 
   const { data: clientRow } = await admin
     .from("client_data_vault")
@@ -110,6 +112,9 @@ async function announceNewRound(args: {
   }
 
   lines.push(`• Every document already on file carried over to this round.`);
+  if (carriedLenders.length > 0) {
+    lines.push(`• Lenders carried over, ready to submit: ${carriedLenders.join(", ")}`);
+  }
   lines.push(`${baseUrl}/admin/clients/${clientVaultId}`);
 
   await slackPostMessage(channelId, lines.join("\n"));
@@ -218,7 +223,7 @@ export async function GET(
   const { data: lenders, error: lenderErr } = await gate.admin
     .from("client_lender_assignments")
     .select(
-      "id, lender_name, specialty, tier_label, status, response_notes, funding_deal_id, business_profile_id, assigned_at, submitted_at, responded_at, admin_review"
+      "id, lender_name, specialty, tier_label, status, response_notes, funding_deal_id, business_profile_id, assigned_at, submitted_at, responded_at, admin_review, decision"
     )
     .eq("client_id", clientVaultId)
     .or(`business_profile_id.eq.${businessProfileId},business_profile_id.is.null`)
@@ -242,7 +247,7 @@ export async function POST(
 
   const gate = await authorize(clientVaultId, businessProfileId);
   if (!gate.ok) return gate.response;
-  const { admin, business, user, role } = gate;
+  const { admin, client, business, user, role } = gate;
 
   let body: any = {};
   try {
@@ -314,6 +319,63 @@ export async function POST(
     }
   }
 
+  // ── Carry the chosen lenders into the new round ─────────────────────────
+  // Lenders are usually worked again on the next round. The ones staff ticked
+  // join it ready to submit; every other lender stays behind as history, so
+  // the Lenders tab opens with only what was carried.
+  const carryIds: string[] = Array.isArray(body.carry_lender_ids)
+    ? body.carry_lender_ids.filter((v: unknown): v is string => typeof v === "string").slice(0, 100)
+    : [];
+  const carriedNames: string[] = [];
+  let carryWarning: string | null = null;
+  if (carryIds.length > 0) {
+    // Only rows of THIS client and business that were actually on the file:
+    // a matcher-rejected or admin-removed lender is never carried.
+    const { data: sources, error: readErr } = await admin
+      .from("client_lender_assignments")
+      .select("lender_name, specialty, tier_label, payment_type, min_funding, max_funding, source")
+      .in("id", carryIds)
+      .eq("client_id", clientVaultId)
+      .eq("decision", "approved")
+      .neq("admin_review", "rejected")
+      .or(`business_profile_id.eq.${businessProfileId},business_profile_id.is.null`)
+      .order("assigned_at", { ascending: false });
+
+    const now = new Date().toISOString();
+    const seen = new Set<string>();
+    const rows = (sources ?? [])
+      .filter((s) => {
+        const key = `${s.lender_name}|${s.specialty ?? ""}|${s.tier_label ?? ""}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((s) => ({
+        ...s,
+        client_id: clientVaultId,
+        business_profile_id: businessProfileId,
+        funding_deal_id: newDeal.id,
+        decision: "approved",
+        status: "pending",
+        admin_review: "approved",
+        admin_reviewed_at: now,
+        admin_review_notes: "Carried over from the previous funding round",
+        assigned_at: now,
+        created_at: now,
+        updated_at: now,
+      }));
+
+    const { error: insertErr } = rows.length
+      ? await admin.from("client_lender_assignments").insert(rows)
+      : { error: null };
+    if (readErr || insertErr) {
+      console.error("startNewRound: failed to carry lenders:", readErr ?? insertErr);
+      carryWarning = "The round opened, but the lenders could not be carried over. Add them from the Lenders tab.";
+    } else {
+      carriedNames.push(...rows.map((r) => r.lender_name as string));
+    }
+  }
+
   // ── Put the client back on the board ────────────────────────────────────
   // Written through pipeline-core rather than updateLoanStatus: this runs in an
   // API route where the actor is already resolved, and the status is fixed by
@@ -342,10 +404,30 @@ export async function POST(
       deal: newDeal,
       previousDeal: opened.previous,
       actorUserId: user.id,
+      carriedLenders: carriedNames,
     });
   } catch (err) {
     console.error("startNewRound: Slack announcement failed (non-fatal):", err);
   }
+
+  // ── Personal Term Loan ──────────────────────────────────────────────────
+  // A round opened as PTL when the previous one was not gets the PTL
+  // application and documents, exactly like a loan type edited to PTL. A
+  // PTL → PTL renewal sends nothing new, like any other renewal: nothing is
+  // re-signed and documents carry over. Last, once the round can no longer
+  // fail; the request below repeats the stage move above, which is a no-op.
+  const ptl = ptlSwitch(opened.previous?.proposed_loan_type, newDeal.proposed_loan_type);
+  const ptlNotice =
+    ptl === "mixed"
+      ? PTL_MIXED_NOTE
+      : ptl === "start"
+        ? await startPtlFlow(admin, {
+            clientId: clientVaultId,
+            userId: client.user_id,
+            businessProfileId,
+            dealId: newDeal.id,
+          })
+        : null;
 
   revalidatePath(`/advisor/dashboard/clients/${clientVaultId}`);
   revalidatePath(`/underwriting/dashboard/clients/${clientVaultId}`);
@@ -354,5 +436,8 @@ export async function POST(
   return NextResponse.json({
     success: true,
     deal: newDeal,
+    carried_lenders: carriedNames.length,
+    ...(carryWarning ? { warning: carryWarning } : {}),
+    ...(ptlNotice ? { notice: ptlNotice } : {}),
   });
 }

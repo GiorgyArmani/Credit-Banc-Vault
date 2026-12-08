@@ -46,6 +46,8 @@ export interface LenderAssignmentRow {
   submitted_at?: string | null;
   responded_at?: string | null;
   admin_review?: string | null;
+  /** The matcher's pick ("approved" / "rejected") — not a lender verdict. */
+  decision?: string | null;
 }
 
 /** What the match tool shows next to a lender it has seen before. */

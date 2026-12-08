@@ -24,6 +24,7 @@ import { assertActorMayWorkClient } from "@/lib/client-access";
 import { isSubmissionLocked, notifyUwTeamOfDocRequest } from "@/lib/submission-lock";
 import { loadClientOwners, saveClientOwners, maskOwner, resolveOwner1Address, legacyOwnerDrafts } from "@/lib/owners";
 import type { OwnerInput, Owner1Input } from "@/lib/owners";
+import { ptlSwitch, startPtlFlow, PTL_MIXED_NOTE } from "@/lib/ptl-flow";
 
 /**
  * Owner OR follower check. Admin flow isn't covered here (advisor-persona actions).
@@ -653,7 +654,7 @@ export async function updateClientProfile(clientId: string, data: any) {
         // 2. Verify advisor ownership and get critical fields
         const { data: client, error: clientError } = await supabase
             .from("client_data_vault")
-            .select("user_id, ghl_contact_id, advisor_id")
+            .select("user_id, ghl_contact_id, advisor_id, proposed_loan_type, contract_completed, signup_flow")
             .eq("id", clientId)
             .single();
 
@@ -761,26 +762,6 @@ export async function updateClientProfile(clientId: string, data: any) {
                 console.error("updateClientProfile primary business sync error:", pbErr.message);
                 primaryBizWarning = `Profile saved, but the business record (employees / industry) could not be updated: ${pbErr.message}`;
             }
-
-            // The funding ask also lands on the primary business's CURRENT
-            // round — that is what the header shows for a repeat client. A
-            // funded round is never rewritten (same rule as updateBusinessProfile).
-            const activeDeal = await getActiveDeal(supabaseAdmin, primaryBiz.id);
-            if (activeDeal && !isDealFunded(activeDeal)) {
-                const { error: dealErr } = await supabaseAdmin
-                    .from("funding_deals")
-                    .update({
-                        capital_requested: data.capital_requested ?? null,
-                        proposed_loan_type: data.proposed_loan_type || null,
-                        loan_purpose: data.loan_purpose || null,
-                        funding_eta: data.funding_eta || null,
-                    })
-                    .eq("id", activeDeal.id);
-                if (dealErr) {
-                    console.error("updateClientProfile funding round sync error:", dealErr.message);
-                    primaryBizWarning = `Profile saved, but the funding round's ask could not be updated: ${dealErr.message}`;
-                }
-            }
         }
 
         // 4b. Sync email to Supabase Auth (so client can log in with new email)
@@ -797,6 +778,59 @@ export async function updateClientProfile(clientId: string, data: any) {
             );
         } else {
             console.log(`✅ Auth email updated to ${newEmail} for user ${client.user_id}`);
+        }
+
+        // Last step that can fail the save is behind us: the round's ask is
+        // written here so a loan type edited to PTL starts the PTL flow exactly
+        // once. Written before a failing step, the retry would find the round
+        // already on PTL and send nothing.
+        let ptlNote: string | null = null;
+        if (primaryBiz) {
+            // The funding ask also lands on the primary business's CURRENT
+            // round — that is what the header shows for a repeat client. A
+            // funded round is never rewritten (same rule as updateBusinessProfile).
+            const activeDeal = await getActiveDeal(supabaseAdmin, primaryBiz.id);
+            let dealSaved = true;
+            if (activeDeal && !isDealFunded(activeDeal)) {
+                const { error: dealErr } = await supabaseAdmin
+                    .from("funding_deals")
+                    .update({
+                        capital_requested: data.capital_requested ?? null,
+                        proposed_loan_type: data.proposed_loan_type || null,
+                        loan_purpose: data.loan_purpose || null,
+                        funding_eta: data.funding_eta || null,
+                    })
+                    .eq("id", activeDeal.id);
+                if (dealErr) {
+                    console.error("updateClientProfile funding round sync error:", dealErr.message);
+                    primaryBizWarning = `Profile saved, but the funding round's ask could not be updated: ${dealErr.message}`;
+                    dealSaved = false;
+                }
+            }
+
+            // Loan type edited to Personal Term Loan → PTL application + documents.
+            // Compared against the round (what the form showed); activeDeal was
+            // read before the update above, so it still holds the previous type.
+            // Skipped when the round did not take the new type: the contract
+            // template is picked from the round.
+            const ptl = dealSaved
+                ? ptlSwitch(activeDeal?.proposed_loan_type ?? client.proposed_loan_type, data.proposed_loan_type)
+                : null;
+            if (ptl === "mixed") {
+                ptlNote = PTL_MIXED_NOTE;
+            } else if (ptl === "start" && isDealFunded(activeDeal)) {
+                ptlNote =
+                    "Personal Term Loan: the latest round is already funded, so no PTL application or documents were sent. Start a new funding round first.";
+            } else if (ptl === "start") {
+                ptlNote = await startPtlFlow(supabaseAdmin, {
+                    clientId,
+                    userId: client.user_id,
+                    businessProfileId: primaryBiz.id,
+                    dealId: activeDeal?.id ?? null,
+                    awaitsOnboarding: !client.contract_completed,
+                    speedFlow: client.signup_flow === "speed",
+                });
+            }
         }
 
         // 5. GHL Sync: Update contact info (skip email field if it would cause a duplicate conflict)
@@ -844,7 +878,8 @@ export async function updateClientProfile(clientId: string, data: any) {
         // 6. Revalidate
         revalidatePath(`/advisor/dashboard/clients/${clientId}`);
 
-        return primaryBizWarning ? { success: true, warning: primaryBizWarning } : { success: true };
+        const warning = [primaryBizWarning, ptlNote].filter(Boolean).join(" ");
+        return warning ? { success: true, warning } : { success: true };
     } catch (error: any) {
         console.error("Exception in updateClientProfile:", error);
         return { success: false, error: error.message || "An unexpected error occurred" };
@@ -928,31 +963,7 @@ export async function updateBusinessProfile(clientId: string, businessProfileId:
             .eq("id", businessProfileId);
         if (bpErr) throw new Error(`Failed to update business: ${bpErr.message}`);
 
-        // 2. Funding-ask fields → the business's CURRENT round. Editing the ask
-        //    must never reach back into a funded round and rewrite what was
-        //    actually asked for on a closed deal, so a funded active round is
-        //    left alone (the ask for the next round is set when it's opened).
-        const dealPayload = {
-            capital_requested: num(data.capital_requested),
-            proposed_loan_type: data.proposed_loan_type || null,
-            loan_purpose: data.loan_purpose || null,
-            funding_eta: data.funding_eta || null,
-        };
-        const activeDeal = await getOrCreateActiveDeal(supabaseAdmin, businessProfileId, dealPayload);
-        if (activeDeal && !isDealFunded(activeDeal)) {
-            const { error: dealErr } = await supabaseAdmin
-                .from("funding_deals").update(dealPayload).eq("id", activeDeal.id);
-            if (dealErr) throw new Error(`Failed to update funding deal: ${dealErr.message}`);
-        } else if (activeDeal) {
-            // The only round is closed. Rewriting its ask would falsify what was
-            // asked for on a funded deal, and dropping the edit without saying so
-            // would look like the form failed. Save the business fields (done
-            // above) and tell the caller why the ask didn't move.
-            deal_warning =
-                "Business details saved. The funding ask wasn't changed — this business's latest round is already funded. Start a new funding round to record a new ask.";
-        }
-
-        // 3. Shared client identity → client_data_vault. Email change is
+        // 2. Shared client identity → client_data_vault. Email change is
         //    conflict-checked + synced to auth, mirroring updateClientProfile.
         const newEmail = (data.client_email || "").trim().toLowerCase();
         // Same phone contract as updateClientProfile: display form stored,
@@ -993,6 +1004,50 @@ export async function updateBusinessProfile(clientId: string, businessProfileId:
             if (authErr) throw new Error(`Profile saved, but auth login email could not be updated: ${authErr.message}. Please contact support.`);
         }
 
+        // 3. Funding-ask fields → the business's CURRENT round. Editing the ask
+        //    must never reach back into a funded round and rewrite what was
+        //    actually asked for on a closed deal, so a funded active round is
+        //    left alone (the ask for the next round is set when it's opened).
+        //
+        //    After the identity step on purpose: nothing below can fail the
+        //    save, so a loan type edited to PTL starts the PTL flow exactly
+        //    once. Written before a failing step, the retry would find the
+        //    round already on PTL and send nothing.
+        let ptlNote: string | null = null;
+        const dealPayload = {
+            capital_requested: num(data.capital_requested),
+            proposed_loan_type: data.proposed_loan_type || null,
+            loan_purpose: data.loan_purpose || null,
+            funding_eta: data.funding_eta || null,
+        };
+        const activeDeal = await getOrCreateActiveDeal(supabaseAdmin, businessProfileId, dealPayload);
+        if (activeDeal && !isDealFunded(activeDeal)) {
+            const { error: dealErr } = await supabaseAdmin
+                .from("funding_deals").update(dealPayload).eq("id", activeDeal.id);
+            if (dealErr) throw new Error(`Failed to update funding deal: ${dealErr.message}`);
+
+            // Loan type edited to Personal Term Loan → PTL application + documents.
+            // activeDeal was read before the update, so it holds the previous type.
+            const ptl = ptlSwitch(activeDeal.proposed_loan_type, dealPayload.proposed_loan_type);
+            if (ptl === "mixed") {
+                ptlNote = PTL_MIXED_NOTE;
+            } else if (ptl === "start") {
+                ptlNote = await startPtlFlow(supabaseAdmin, {
+                    clientId,
+                    userId: client.user_id,
+                    businessProfileId,
+                    dealId: activeDeal.id,
+                });
+            }
+        } else if (activeDeal) {
+            // The only round is closed. Rewriting its ask would falsify what was
+            // asked for on a funded deal, and dropping the edit without saying so
+            // would look like the form failed. Save the business fields (done
+            // above) and tell the caller why the ask didn't move.
+            deal_warning =
+                "Business details saved. The funding ask wasn't changed — this business's latest round is already funded. Start a new funding round to record a new ask.";
+        }
+
         // GHL: sync client identity ONLY. The GHL contact is per-client — never
         // overwrite its company/location with a secondary business's fields.
         if (client.ghl_contact_id) {
@@ -1009,7 +1064,7 @@ export async function updateBusinessProfile(clientId: string, businessProfileId:
         }
 
         revalidatePath(`/advisor/dashboard/clients/${clientId}`);
-        return { success: true as const, warning: deal_warning };
+        return { success: true as const, warning: deal_warning ?? ptlNote };
     } catch (error: any) {
         console.error("Exception in updateBusinessProfile:", error);
         return { success: false, error: error.message || "An unexpected error occurred" };

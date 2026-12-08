@@ -8,7 +8,7 @@ vi.mock("@/lib/share-links", () => ({
   filterToExistingObjects: vi.fn(),
 }));
 
-import { outboundFilename, selectSubmittable, type DocumentRow } from "@/lib/lender-api/documents";
+import { outboundFilename, providerDocCode, selectSubmittable, type DocumentRow } from "@/lib/lender-api/documents";
 
 const row = (o: Partial<DocumentRow>): DocumentRow => ({
   id: "d1",
@@ -64,6 +64,26 @@ describe("selectSubmittable", () => {
       ],
     });
     expect(Object.fromEntries(docs.map((d) => [d.id, d.preselected]))).toEqual({ stmt: true, check: true, tax: false });
+  });
+
+  it("sends our lender version as the application and stands the client-signed one down", () => {
+    const args = {
+      ...base,
+      tagsForDocCode: (code: string | null) => (code === "funding_application" ? ["Application"] : []),
+      approvals: [{ doc_code: "funding_application", business_profile_id: "bp-1", funding_deal_id: null }],
+    };
+    const signed = row({ id: "signed", doc_code: "funding_application" });
+    const lender = row({ id: "lender", doc_code: "funding_application_lenders" });
+
+    const both = Object.fromEntries(selectSubmittable({ ...args, rows: [signed, lender] }).map((d) => [d.id, d]));
+    expect(both.lender).toMatchObject({ preselected: true, application: true, tags: ["Application"] });
+    expect(both.signed).toMatchObject({ preselected: false, application: true });
+
+    // With no lender version on file the approved client-signed one still goes.
+    const [alone] = selectSubmittable({ ...args, rows: [signed] });
+    expect(alone.preselected).toBe(true);
+    expect(providerDocCode("funding_application_lenders")).toBe("funding_application");
+    expect(providerDocCode("voided_check")).toBe("voided_check");
   });
 
   it("flags unstampable files and attaches provider tags and labels", () => {

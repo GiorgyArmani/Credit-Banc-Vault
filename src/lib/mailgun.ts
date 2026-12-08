@@ -34,6 +34,8 @@ import crypto from "crypto";
 import formData from "form-data";
 import Mailgun from "mailgun.js";
 import { escape_html } from "@/lib/email";
+import { isSandbox } from "@/lib/env";
+import { recordSandboxOutbound } from "@/lib/sandbox/outbound-guard";
 
 const DEFAULT_API_HOST = "https://api.mailgun.net";
 
@@ -183,6 +185,12 @@ export async function sendEmail(params: SendEmailParams): Promise<SendEmailResul
             success: false,
             error: "Mailgun is not configured (set MAILGUN_API_KEY and MAILGUN_DOMAIN).",
         };
+    }
+
+    // mailgun.js has its own HTTP client, outside the sandbox fetch guard.
+    if (isSandbox()) {
+        await recordSandboxOutbound({ channel: "email", target: params.to, payload: { subject: params.subject, cc: params.cc ?? [] } });
+        return { success: true, messageId: "<sandbox>" };
     }
 
     try {

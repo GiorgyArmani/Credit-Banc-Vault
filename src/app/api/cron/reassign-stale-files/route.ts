@@ -110,7 +110,10 @@ export async function GET(req: Request) {
     let clientsQuery = supabase
         .from("client_data_vault")
         .select("id, user_id, advisor_id, advisor_name, client_name, company_name, capital_requested, created_at, reassignment_paused_until")
-        .or(`advisor_id.is.null,advisor_id.neq.${grant.id}`);
+        .or(`advisor_id.is.null,advisor_id.neq.${grant.id}`)
+        // ISO files have no advisor by design (the ISO does the advisor job) —
+        // never sweep them to the catch-all. Needs migration 20261207 (applied).
+        .is("iso_partner_id", null);
 
     if (onlyClientId) clientsQuery = clientsQuery.eq("id", onlyClientId);
 

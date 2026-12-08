@@ -11,8 +11,11 @@
 
 import nodemailer from "nodemailer";
 import { escape_html } from "@/lib/email";
+import { isSandbox } from "@/lib/env";
+import { sandboxMailTransport } from "@/lib/sandbox/mail";
 
 function transporter() {
+  if (isSandbox()) return sandboxMailTransport() as unknown as ReturnType<typeof nodemailer.createTransport>;
   return nodemailer.createTransport(
     {
       host: process.env.SMTP_HOST || "smtp.mailgun.org",

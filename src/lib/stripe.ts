@@ -13,12 +13,15 @@
 //   - an invoice's subscription is invoice.parent.subscription_details.subscription
 
 import Stripe from "stripe";
+import { isSandbox } from "@/lib/env";
 
 export const STRIPE_API_VERSION = "2026-08-26.dahlia" as const;
 
 let client: Stripe | null = null;
 
 export function getStripe(): Stripe {
+  // The Stripe SDK uses its own HTTP client, outside the sandbox fetch guard.
+  if (isSandbox()) throw new Error("Stripe is disabled in the sandbox");
   if (client) return client;
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set — Partner+ billing is unavailable");

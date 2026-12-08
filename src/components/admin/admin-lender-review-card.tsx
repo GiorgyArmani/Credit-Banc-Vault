@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { matchesActiveDeal } from "@/lib/document-scope";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -68,6 +69,10 @@ const LENDER_STATUS_PILL: Record<
 
 interface Props {
     clientId: string;
+    /** The business tab on screen; a lender added here joins ITS open round. */
+    businessProfileId?: string | null;
+    /** The funding round on screen. Earlier rounds' lenders are history (Funding Rounds card), not this list. */
+    activeDealId?: string | null;
     /** Opens the client's Edit profile modal from a lender-send gap; omitted on hosts that don't have one. */
     onEditProfile?: () => void;
     /** A change re-fetches the lender-send panel's preview (e.g. after a profile save). */
@@ -90,7 +95,7 @@ interface Props {
  *   • "Remove", to take a mistaken pick off the list. That is list-keeping, not
  *     a veto: nothing waits on it and nothing is pending without it.
  */
-export function AdminLenderReviewCard({ clientId, onEditProfile, refreshKey }: Props) {
+export function AdminLenderReviewCard({ clientId, businessProfileId, activeDealId, onEditProfile, refreshKey }: Props) {
     const supabase = createClient();
     const [assignments, set_assignments] = useState<LenderAssignment[]>([]);
     const [is_loading, set_is_loading] = useState(true);
@@ -125,19 +130,24 @@ export function AdminLenderReviewCard({ clientId, onEditProfile, refreshKey }: P
                 .order("assigned_at", { ascending: false }),
             supabase
                 .from("client_lender_assignments")
-                .select("lender_name")
+                .select("lender_name, funding_deal_id")
                 .eq("client_id", clientId)
                 .neq("admin_review", "rejected"),
         ]);
+        // This round only — the same rule the underwriting file uses. A repeat
+        // client's earlier lenders used to pile up here, and (worse) stayed
+        // hidden from the picker, so a past lender could never be added again.
+        const on_this_round = (r: { funding_deal_id?: string | null }) =>
+            matchesActiveDeal(r.funding_deal_id ?? null, activeDealId);
         if (visible_error) {
             console.error("AdminLenderReviewCard fetch error:", visible_error);
         }
         if (all_error) {
             console.error("AdminLenderReviewCard taken-names fetch error:", all_error);
         }
-        set_assignments(visible ?? []);
+        set_assignments((visible ?? []).filter(on_this_round));
         set_taken_lender_names(new Set(
-            (all_for_client ?? []).map(r => (r.lender_name as string).toLowerCase())
+            (all_for_client ?? []).filter(on_this_round).map(r => (r.lender_name as string).toLowerCase())
         ));
         set_is_loading(false);
     }
@@ -158,7 +168,7 @@ export function AdminLenderReviewCard({ clientId, onEditProfile, refreshKey }: P
         fetch_assignments();
         fetch_lender_options();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [clientId]);
+    }, [clientId, activeDealId]);
 
     // Hide lenders already on this client's list. Removed ones are NOT hidden:
     // re-picking one restores it. Backend POST enforces the same rule; this
@@ -176,6 +186,7 @@ export function AdminLenderReviewCard({ clientId, onEditProfile, refreshKey }: P
                 body: JSON.stringify({
                     client_id: clientId,
                     lender_guideline_id: lender.id,
+                    business_profile_id: businessProfileId ?? null,
                 }),
             });
             const result = await res.json();

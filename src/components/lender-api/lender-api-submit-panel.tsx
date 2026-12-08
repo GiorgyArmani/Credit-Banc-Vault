@@ -452,6 +452,11 @@ export function LenderApiSubmitPanel({
                         <li key={d.id} className="flex items-center gap-2 text-[12px]">
                           <Checkbox checked={selected.has(d.id)} onCheckedChange={(c) => toggle(d.id, c === true)} />
                           <span className="truncate">{d.file_name}</span>
+                          {d.application && (
+                            <Badge variant="outline" className="text-[9px] border-emerald-300 text-emerald-700">
+                              {selected.has(d.id) ? "sent as funding application" : "funding application — not sent"}
+                            </Badge>
+                          )}
                           {!d.stampable && (
                             <Badge variant="outline" className="text-[9px] border-amber-300 text-amber-700">not watermarked</Badge>
                           )}

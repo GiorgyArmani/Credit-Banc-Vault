@@ -150,6 +150,8 @@ export interface SubmittableDocument {
   tags: string[];
   stampable: boolean;
   preselected: boolean;
+  /** A funding application (client-signed or our lender version) — the panel marks it. */
+  application: boolean;
 }
 
 export interface OutboundDocument {

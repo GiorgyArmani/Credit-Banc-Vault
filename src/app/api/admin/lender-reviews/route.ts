@@ -21,7 +21,7 @@ import { requireAdmin } from '@/lib/auth/require-admin';
 import { send_lender_review_approved_notification } from '@/lib/email';
 import { slackPostMessage } from '@/lib/slack-api';
 
-import { getActiveDealForClient } from '@/lib/funding-deals';
+import { getActiveDeal, getActiveDealForClient } from '@/lib/funding-deals';
 
 const supabase_admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -302,10 +302,27 @@ export async function POST(request: Request) {
     // The round this lender is joining. The admin surface has no business tab,
     // so it resolves the client's primary business the same way the client
     // pages pick their default tab.
-    const { businessProfileId, deal: active_deal } = await getActiveDealForClient(
+    let { businessProfileId, deal: active_deal } = await getActiveDealForClient(
       supabase_admin,
       client_id
     );
+    // The file now has business tabs: a lender added on one joins THAT
+    // business's round, or it would vanish from the round-scoped list it was
+    // added from. Only honoured when the business belongs to this client.
+    const requested_business: unknown = body?.business_profile_id;
+    if (typeof requested_business === 'string' && requested_business !== businessProfileId) {
+      const { data: owned } = await supabase_admin
+        .from('business_profiles')
+        .select('id')
+        .eq('id', requested_business)
+        .eq('client_vault_id', client_id)
+        .maybeSingle();
+      if (!owned) {
+        return NextResponse.json({ error: 'That business does not belong to this client.' }, { status: 400 });
+      }
+      businessProfileId = requested_business;
+      active_deal = await getActiveDeal(supabase_admin, requested_business);
+    }
     const funding_deal_id = active_deal?.id ?? null;
 
     // One (client, lender) assignment PER ROUND. A row that was REMOVED is

@@ -455,6 +455,10 @@ export async function notifyDealFundedToSlack(
     term?: string | null;
     amount_requested?: string | number | null;
     sales_rep?: string | null;
+    funding_date?: string | null;
+    /** Free text UW typed in the Loan Funded dialog. */
+    use_of_proceeds?: string | null;
+    file_synopsis?: string | null;
   }
 ): Promise<void> {
   if (!client_id) return;
@@ -487,14 +491,20 @@ export async function notifyDealFundedToSlack(
     if (details.amount_requested) lines.push(`• Originally requested: ${details.amount_requested}`);
     if (details.term) lines.push(`• Term: ${details.term}`);
     if (details.sales_rep) lines.push(`• Sales rep: ${details.sales_rep}`);
+    if (details.funding_date) lines.push(`• Funding date: ${details.funding_date}`);
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://vault.creditbanc.io';
     const headline = details.lender_name
       ? `🎉 *FUNDED* — ${company_name} funded by *${details.lender_name}*.`
       : `🎉 *FUNDED* — ${company_name}.`;
 
+    // The notes UW typed used to reach only GHL and the file — never the channel.
+    const notes =
+      formatNoteBlock('Use of proceeds', details.use_of_proceeds) +
+      formatNoteBlock('File synopsis', details.file_synopsis);
+
     const body =
-      `${headline}${lines.length ? `\n${lines.join('\n')}` : ''}\n` +
+      `${headline}${lines.length ? `\n${lines.join('\n')}` : ''}${notes}\n` +
       `${baseUrl}/admin/clients/${client_id}`;
 
     if (channel_id) {

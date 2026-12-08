@@ -559,6 +559,9 @@ export async function fundLoanAction(clientId: string, data: {
                 term: data.termOfFundedLoan,
                 amount_requested: data.amountRequested ?? null,
                 sales_rep: data.salesRepFunded,
+                funding_date: data.fundingDate,
+                use_of_proceeds: data.useOfProceeds,
+                file_synopsis: data.fileSinopsis,
             });
         } catch (slackError) {
             console.error("fundLoanAction Error: Slack funded post failed (non-fatal):", slackError);

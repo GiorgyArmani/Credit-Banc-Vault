@@ -6,6 +6,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isReadOnlyUser, READ_ONLY_ERROR } from "@/lib/read-only-accounts";
+import { isSandbox } from "@/lib/env";
 
 /** POST endpoints that only read — allowed for read-only accounts. */
 const READ_ONLY_POST_ALLOWLIST = ["/api/documents/urls"];
@@ -20,6 +21,12 @@ const READ_ONLY_POST_ALLOWLIST = ["/api/documents/urls"];
  * 5. Gates /admin/* and /api/admin/* to admins only
  */
 export async function proxy(request: NextRequest) {
+  // The ISO sandbox runs no crons: they all exist to reach the outside world
+  // (emails, GHL, lenders, payouts). One switch here covers every job in vercel.json.
+  if (isSandbox() && request.nextUrl.pathname.startsWith("/api/cron/")) {
+    return NextResponse.json({ skipped: "sandbox" });
+  }
+
   let supabaseResponse = NextResponse.next({
     request: {
       headers: request.headers,

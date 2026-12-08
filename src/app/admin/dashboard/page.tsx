@@ -29,6 +29,8 @@ import {
 import { formatDistanceToNow } from 'date-fns'
 import { resolve_range, compute_delta, type ResolvedRange } from './_lib/range'
 import { compute_funded_amount } from './_lib/funded-amount'
+import { group_funded_by_lender, LENDER_NOT_RECORDED, type LenderFundedStat } from './_lib/funded-by-lender'
+import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { DateRangePicker } from './_components/date-range-picker'
 import { AdvisorFilter } from './_components/advisor-filter'
 import { FundedSparkline } from './_components/funded-sparkline'
@@ -124,6 +126,10 @@ interface DashboardMetrics {
   // Daily series of funded $ within range (for sparkline)
   funded_series: Array<{ date: string; amount: number; count: number }>
 
+  // Funded deals in range: rolled up per lender, and listed newest first
+  funded_by_lender: LenderFundedStat[]
+  funded_deals: Array<{ client_id: string; company_name: string; lender: string; amount: number; funded_at: string }>
+
   // Time-to-fund stats — in days, for funded events within range
   time_to_fund: { median: number; p90: number; samples: number }
 
@@ -190,19 +196,28 @@ async function load_metrics(
     { data: pending_review_rows },
     { data: funded_deal_rows },
   ] = await Promise.all([
-    supabase_admin
-      .from('loan_status_history')
-      .select('client_vault_id, status, created_at, funding_deal_id')
-      .order('created_at', { ascending: true }),
+    // Paged: both of these are past PostgREST's silent 1000-row cap in prod.
+    // Read in one request, the newest status rows — the recent funded events —
+    // fell off the end and never reached the funded tiles.
+    fetchAllRows<{ client_vault_id: string; status: string; created_at: string; funding_deal_id: string | null }>(() =>
+      supabase_admin
+        .from('loan_status_history')
+        .select('client_vault_id, status, created_at, funding_deal_id')
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+    ),
 
     vault_query,
     recent_signup_query,
 
     // Activity source #1 — every document upload (any role). user_documents is
     // keyed on auth user_id, so we join in-memory via vault.user_id.
-    supabase_admin
-      .from('user_documents')
-      .select('user_id, upload_date'),
+    fetchAllRows<{ user_id: string; upload_date: string }>(() =>
+      supabase_admin
+        .from('user_documents')
+        .select('user_id, upload_date')
+        .order('id', { ascending: true })
+    ),
 
     // "Awaiting submission" queue — on the file and not yet pushed to the
     // lender. Excludes only lenders an admin REMOVED; there is no approval to
@@ -221,7 +236,7 @@ async function load_metrics(
     // compute_funded_amount prefers this over the requested amount.
     supabase_admin
       .from('funding_deals')
-      .select('id, funded_amount, business_profiles!inner(client_vault_id)'),
+      .select('id, funded_amount, lender_funded, funded_at, business_profiles!inner(client_vault_id)'),
   ])
 
   // Aggregate funded_amount per vault (a vault may have several business deals,
@@ -231,8 +246,20 @@ async function load_metrics(
   // Per-round amounts, so a repeat client's rounds are counted as the separate
   // fundings they are instead of collapsing into one vault-sized event.
   const funded_amount_by_deal = new Map<string, number>()
+  // Who funded each round — and, for legacy funded events that carry no round
+  // id, the lender of the vault's most recently funded round.
+  const lender_by_deal = new Map<string, string>()
+  const lender_by_vault = new Map<string, { lender: string; funded_at: string }>()
   for (const d of funded_deal_rows ?? []) {
     const vault_id = (d as any).business_profiles?.client_vault_id as string | null
+    const funded = d as { id: string; lender_funded: string | null; funded_at: string | null }
+    const lender = funded.lender_funded?.trim()
+    const funded_at = funded.funded_at
+    if (lender && funded_at) {
+      lender_by_deal.set(funded.id, lender)
+      const prev = vault_id ? lender_by_vault.get(vault_id) : undefined
+      if (vault_id && (!prev || prev.funded_at < funded_at)) lender_by_vault.set(vault_id, { lender, funded_at })
+    }
     const amount = Number((d as any).funded_amount)
     if (!vault_id || !Number.isFinite(amount)) continue
     funded_amount_by_vault.set(vault_id, (funded_amount_by_vault.get(vault_id) ?? 0) + amount)
@@ -390,13 +417,27 @@ async function load_metrics(
 
   let funded_amount = 0
   const funded_count = latest_funded_in_range.size
-  const funded_in_range: Array<{ client_id: string; ts: number; amount: number }> = []
+  const funded_in_range: Array<{ client_id: string; ts: number; amount: number; lender: string | null }> = []
   // Keyed by round, so the entry carries the vault id explicitly rather than
-  // relying on the map key being one.
-  for (const { ts, amount, client_id } of latest_funded_in_range.values()) {
+  // relying on the map key being one. A key that is a round id resolves its own
+  // lender; a legacy per-vault key falls back to that vault's latest funder.
+  for (const [key, { ts, amount, client_id }] of latest_funded_in_range) {
     funded_amount += amount
-    funded_in_range.push({ client_id, ts, amount })
+    const lender = lender_by_deal.get(key) ?? lender_by_vault.get(client_id)?.lender ?? null
+    funded_in_range.push({ client_id, ts, amount, lender })
   }
+  // Built from the same events as the "Funded in range" tile, so the per-lender
+  // totals always add up to it.
+  const funded_by_lender = group_funded_by_lender(funded_in_range)
+  const funded_deals = funded_in_range
+    .map((f) => ({
+      client_id: f.client_id,
+      company_name: (vault_by_id.get(f.client_id)?.company_name || vault_by_id.get(f.client_id)?.client_name || 'Unknown') as string,
+      lender: f.lender || LENDER_NOT_RECORDED,
+      amount: f.amount,
+      funded_at: new Date(f.ts).toISOString(),
+    }))
+    .sort((a, b) => b.funded_at.localeCompare(a.funded_at))
 
   let prior_funded_amount = 0
   const prior_funded_count = latest_funded_in_prior.size
@@ -533,6 +574,8 @@ async function load_metrics(
     prior_signups,
     funnel,
     funded_series,
+    funded_by_lender,
+    funded_deals,
     time_to_fund,
     recent_signups: (recent_signup_rows ?? []) as DashboardMetrics['recent_signups'],
     advisor_leaderboard,
@@ -715,6 +758,69 @@ export default async function AdminDashboardPage({ searchParams }: PageProps) {
                 <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">P90 (slowest 10%)</p>
                 <p className="text-3xl font-black text-slate-900 leading-none">{m.time_to_fund.p90.toFixed(0)}<span className="text-base text-slate-400 ml-1">days</span></p>
               </div>
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Funded deals: who funded, and each deal */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section className="bg-white border border-slate-200 rounded-3xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-base font-black text-slate-900">Funded by lender</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {fmt_money(m.funded_amount)} across {m.funded_count} {m.funded_count === 1 ? 'deal' : 'deals'} · {m.funded_by_lender.length} {m.funded_by_lender.length === 1 ? 'lender' : 'lenders'}
+              </p>
+            </div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{range.label}</span>
+          </div>
+          {m.funded_by_lender.length === 0 ? (
+            <p className="text-sm text-slate-400 italic py-8 text-center">No funding events in range.</p>
+          ) : (
+            <div className="space-y-3">
+              {m.funded_by_lender.map((l) => (
+                <div key={l.lender}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="text-sm font-bold text-slate-900 truncate">{l.lender}</p>
+                    <p className="text-sm font-black text-emerald-600 shrink-0">{fmt_money(l.amount)}</p>
+                  </div>
+                  <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(l.share * 100, 2)}%` }} />
+                  </div>
+                  <p className="mt-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    {l.deals} {l.deals === 1 ? 'deal' : 'deals'} · {(l.share * 100).toFixed(0)}% of funded · avg {fmt_compact_money(l.amount / l.deals)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="bg-white border border-slate-200 rounded-3xl p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-black text-slate-900">Funded deals</h2>
+            <Link href="/admin/clients" className="text-xs font-bold text-emerald-600 hover:text-emerald-700">
+              Funded book →
+            </Link>
+          </div>
+          {m.funded_deals.length === 0 ? (
+            <p className="text-sm text-slate-400 italic py-8 text-center">No funding events in range.</p>
+          ) : (
+            <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+              {m.funded_deals.map((d) => (
+                <Link key={`${d.client_id}:${d.funded_at}`} href={`/admin/clients/${d.client_id}`} className="block py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 truncate">{d.company_name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {d.lender} · {new Date(d.funded_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </p>
+                    </div>
+                    <span className="text-sm font-black text-emerald-600 shrink-0">{fmt_money(d.amount)}</span>
+                  </div>
+                </Link>
+              ))}
             </div>
           )}
         </section>
