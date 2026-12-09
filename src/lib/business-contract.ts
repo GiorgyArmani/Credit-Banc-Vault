@@ -12,7 +12,8 @@ import { signWell } from "@/lib/signwell";
  * stamps the resulting signing URL + envelope ID onto the funding_deal row.
  *
  * Field source: business_profiles for company info, client_data_vault for
- * the human's identity (name, email, SSN, address). The Signwell template
+ * the human's identity (name, email, SSN, address). The vault's EIN and
+ * street address pre-fill only the primary business's form. The Signwell template
  * itself stays the same as the primary onboarding flow — only the field
  * source switches. Personal Term Loan template path is preserved for the
  * minority of deals on that product.
@@ -45,7 +46,7 @@ export async function generateSignwellEnvelopeForBusiness(args: {
 
   const { data: biz } = await admin
     .from("business_profiles")
-    .select("id, company_name, company_city, company_state, company_zip_code, legal_entity_type, business_start_date, industry, phone, avg_annual_revenue, avg_monthly_deposits")
+    .select("id, is_primary, company_name, company_city, company_state, company_zip_code, legal_entity_type, business_start_date, industry, phone, avg_annual_revenue, avg_monthly_deposits")
     .eq("id", businessId)
     .maybeSingle();
   if (!biz) {
@@ -74,6 +75,11 @@ export async function generateSignwellEnvelopeForBusiness(args: {
   const agreementDay = today.getDate().toString();
   const agreementMonth = today.toLocaleString("default", { month: "long" });
 
+  // The vault's EIN and street address belong to the PRIMARY business; an
+  // added business has neither stored, so the client types them on the form.
+  const ein = biz.is_primary ? vault.ein ?? "" : "";
+  const businessAddress = biz.is_primary ? vault.business_address ?? "" : "";
+
   let fields: Record<string, string>;
   if (isPersonalTermLoan) {
     fields = {
@@ -87,11 +93,11 @@ export async function generateSignwellEnvelopeForBusiness(args: {
     fields = {
       application_business_name: biz.company_name ?? "",
       application_dba: "",
-      application_taxid: vault.ein ?? "",
+      application_taxid: ein,
       application_state_of_incorporation: biz.company_state ?? "",
       application_business_start_date: biz.business_start_date ?? "",
       application_industry: biz.industry ?? "",
-      application_address: vault.business_address ?? "",
+      application_address: businessAddress,
       application_city: biz.company_city ?? "",
       application_state: biz.company_state ?? "",
       application_zip_code: biz.company_zip_code ?? "",

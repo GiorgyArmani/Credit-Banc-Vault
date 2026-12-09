@@ -181,9 +181,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   //      sign without re-running the onboarding flow. Non-fatal: a Signwell
   //      outage (or missing API key in dev) must not roll back the business
   //      creation — the advisor can retry from the client detail page later.
+  let applicationToSign = false;
   if (funding_deal?.id) {
     try {
-      await generateSignwellEnvelopeForBusiness({
+      applicationToSign = await generateSignwellEnvelopeForBusiness({
         admin: ctx.admin,
         clientVaultId: id,
         businessId: business.id,
@@ -292,6 +293,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       business,
       funding_deal,
       requestedDocCodes: docCodes,
+      applicationToSign,
     });
   } catch (emailErr) {
     console.error("New-business email failed (non-fatal):", emailErr);
@@ -306,8 +308,9 @@ async function sendNewBusinessEmail(args: {
   business: any;
   funding_deal: any | null;
   requestedDocCodes: string[];
+  applicationToSign: boolean;
 }) {
-  const { admin, clientVaultId, business, funding_deal, requestedDocCodes } = args;
+  const { admin, clientVaultId, business, funding_deal, requestedDocCodes, applicationToSign } = args;
 
   // Resolve client identity + assigned advisor in one query.
   const { data: client } = await admin
@@ -381,6 +384,7 @@ async function sendNewBusinessEmail(args: {
       : undefined,
     requested_documents: requested_document_labels,
     login_url,
+    application_to_sign: applicationToSign,
   });
 }
 

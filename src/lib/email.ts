@@ -4125,6 +4125,8 @@ export interface NewBusinessAddedEmailData {
   };
   requested_documents: string[]; // Human-readable labels
   login_url: string;
+  /** A SignWell funding application was created for this business and awaits the client's signature. */
+  application_to_sign?: boolean;
 }
 
 function format_currency_or_dash(n: number | null | undefined): string {
@@ -4134,7 +4136,10 @@ function format_currency_or_dash(n: number | null | undefined): string {
 
 export function generate_new_business_added_email_html(data: NewBusinessAddedEmailData): string {
   data = escape_email_strings(data);
-  const { client_name, advisor_name, advisor_email, advisor_phone, business, funding, requested_documents, login_url } = data;
+  // escape_email_strings is shallow; business + funding carry advisor-typed text.
+  data.business = escape_email_strings(data.business);
+  data.funding = escape_email_strings(data.funding);
+  const { client_name, advisor_name, advisor_email, advisor_phone, business, funding, requested_documents, login_url, application_to_sign } = data;
 
   const business_rows: [string, string][] = [
     ['Company', business.company_name],
@@ -4188,6 +4193,19 @@ export function generate_new_business_added_email_html(data: NewBusinessAddedEma
               </p>
             </td>
           </tr>
+
+          ${application_to_sign ? `
+          <tr>
+            <td style="padding: 8px 40px 16px;">
+              <div style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 16px 20px;">
+                <p style="margin: 0 0 4px; color: #92400e; font-size: 15px; font-weight: 700;">Action needed: sign your funding application</p>
+                <p style="margin: 0; color: #92400e; font-size: 14px; line-height: 1.6;">
+                  A funding application for <strong>${business.company_name}</strong> is ready for your signature. Open your vault and you'll be prompted to review and sign it. We can't move this business forward until it's signed.
+                </p>
+              </div>
+            </td>
+          </tr>
+          ` : ''}
 
           <tr>
             <td style="padding: 8px 40px;">
