@@ -66,7 +66,39 @@ export interface PartnerRow {
   last_deal_at: string | null;
 }
 
-type Filter = "all" | "portal" | "no-link" | "unpriced";
+type Filter =
+  | "all"
+  | "sending"
+  | "stale"
+  | "never"
+  | "not-accepted"
+  | "portal"
+  | "no-link"
+  | "no-commission";
+
+/** A partner whose last deal is older than this is "stale". */
+const STALE_DAYS = 60;
+
+type Activity = "sending" | "stale" | "never";
+
+function activityOf(r: PartnerRow, now = Date.now()): Activity {
+  if (!r.last_deal_at) return "never";
+  return now - Date.parse(r.last_deal_at) <= STALE_DAYS * 86_400_000 ? "sending" : "stale";
+}
+
+/** Portal invite sent but the partner never set a password. */
+const notAccepted = (r: PartnerRow) => r.portal_enabled && !r.password_set_at;
+
+function accountLabel(r: PartnerRow): string {
+  if (!r.portal_enabled) return "No portal";
+  return r.password_set_at ? "Active" : "Invite pending";
+}
+
+const ACTIVITY_LABEL: Record<Activity, string> = {
+  sending: "Sending",
+  stale: "Stale",
+  never: "Never sent",
+};
 
 const fmtDate = (iso: string | null) =>
   // Fixed time zone so the server render and the browser agree (hydration).
@@ -83,7 +115,7 @@ const fmtDate = (iso: string | null) =>
 function downloadPartnersCsv(rows: PartnerRow[]) {
   const cell = (v: string | number | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = [
-    ["Name", "Company", "Email", "Phone", "Referred", "Funded", "Last deal", "Active"],
+    ["Name", "Company", "Email", "Phone", "Referred", "Funded", "Last deal", "Activity", "Account", "Active"],
     ...rows.map((r) => [
       r.name,
       r.company,
@@ -92,6 +124,8 @@ function downloadPartnersCsv(rows: PartnerRow[]) {
       r.referral_count,
       r.funded_count,
       r.last_deal_at ? r.last_deal_at.slice(0, 10) : "",
+      ACTIVITY_LABEL[activityOf(r)],
+      accountLabel(r),
       r.active ? "yes" : "no",
     ]),
   ].map((l) => l.map(cell).join(","));
@@ -99,6 +133,45 @@ function downloadPartnersCsv(rows: PartnerRow[]) {
   const a = document.createElement("a");
   a.href = url;
   a.download = `referral-partners-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** PDF call sheet: the given rows grouped sending → stale → never sent, quietest first. */
+async function downloadPartnersPdf(rows: PartnerRow[], scope: string) {
+  const [{ pdf }, { ReferralPartnersPDF }] = await Promise.all([
+    import("@react-pdf/renderer"),
+    import("@/components/pdf/referral-partners-pdf"),
+  ]);
+  const now = Date.now();
+  const toRow = (r: PartnerRow) => ({
+    name: r.name,
+    company: r.company,
+    email: r.email,
+    phone: r.phone,
+    referred: r.referral_count,
+    funded: r.funded_count,
+    lastDeal: fmtDate(r.last_deal_at),
+    account: accountLabel(r),
+  });
+  const pick = (a: Activity) =>
+    rows
+      .filter((r) => activityOf(r, now) === a)
+      .sort((x, y) => (x.last_deal_at ?? "").localeCompare(y.last_deal_at ?? "") || x.name.localeCompare(y.name))
+      .map(toRow);
+  const sections = [
+    { title: "Sending deals", subtitle: `Last deal within ${STALE_DAYS} days — thank and keep warm.`, rows: pick("sending") },
+    { title: "Stale", subtitle: `Sent deals before, nothing in ${STALE_DAYS}+ days — quietest first.`, rows: pick("stale") },
+    { title: "Never sent a deal", subtitle: "No deal in the Vault yet. \"Invite pending\" = never accepted the portal invite.", rows: pick("never") },
+  ];
+  const stamp = new Date().toISOString().slice(0, 10);
+  const blob = await pdf(
+    <ReferralPartnersPDF generatedAt={fmtDate(new Date().toISOString())} scope={scope} sections={sections} />
+  ).toBlob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `referral-partners-${stamp}.pdf`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -158,9 +231,13 @@ export function ReferralPartnersManager({
       (r.email ?? "").toLowerCase().includes(q) ||
       (r.company ?? "").toLowerCase().includes(q);
     if (!matchesQuery) return false;
+    if (filter === "sending" || filter === "stale" || filter === "never")
+      return activityOf(r) === filter;
+    if (filter === "not-accepted") return notAccepted(r);
     if (filter === "portal") return r.portal_enabled;
     if (filter === "no-link") return !r.slug;
-    if (filter === "unpriced")
+    // Partners who have sent deals but have no commission terms recorded.
+    if (filter === "no-commission")
       return r.referral_count > 0 && (!r.commission_type || r.commission_value === null);
     return true;
   });
@@ -173,7 +250,10 @@ export function ReferralPartnersManager({
   }
 
   const activeCount = rows.filter((r) => r.active).length;
-  const portalCount = rows.filter((r) => r.portal_enabled).length;
+  const activityCounts = { sending: 0, stale: 0, never: 0 };
+  for (const r of rows) activityCounts[activityOf(r)] += 1;
+  const notAcceptedCount = rows.filter(notAccepted).length;
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   // Clamp rather than reset: deactivating the last row on page 6 should land you
@@ -569,17 +649,22 @@ export function ReferralPartnersManager({
             className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none"
           />
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {(
             [
-              ["all", "All"],
-              ["portal", "Invited"],
-              ["no-link", "No link"],
-              ["unpriced", "Unpriced"],
-            ] as [Filter, string][]
-          ).map(([key, label]) => (
+              ["all", "All", "Every partner"],
+              ["sending", "Sending", `Sent a deal in the last ${STALE_DAYS} days`],
+              ["stale", "Stale", `Sent deals before, nothing in ${STALE_DAYS}+ days`],
+              ["never", "Never sent", "No deal in the Vault yet"],
+              ["not-accepted", "Not accepted", "Invited to the portal but never set a password"],
+              ["portal", "Invited", "Portal invite sent (accepted or not)"],
+              ["no-link", "No link", "No referral link yet"],
+              ["no-commission", "No commission", "Has sent deals but no commission terms set"],
+            ] as [Filter, string, string][]
+          ).map(([key, label, hint]) => (
             <button
               key={key}
+              title={hint}
               onClick={() => setFilter(key)}
               className={
                 filter === key
@@ -609,12 +694,37 @@ export function ReferralPartnersManager({
           >
             Export CSV
           </button>
+          <button
+            onClick={async () => {
+              setExportingPdf(true);
+              setError(null);
+              try {
+                const scope =
+                  filtered.length === rows.length
+                    ? `all ${rows.length} partners`
+                    : `${filtered.length} of ${rows.length} partners (current filter)`;
+                await downloadPartnersPdf(filtered, scope);
+              } catch (err) {
+                console.error("[referral-partners] PDF export failed:", err);
+                setError("Couldn't generate the PDF — try again.");
+              } finally {
+                setExportingPdf(false);
+              }
+            }}
+            disabled={filtered.length === 0 || exportingPdf}
+            title="Call sheet grouped by sending / stale / never sent — uses the current search and filter"
+            className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800 disabled:opacity-50"
+          >
+            {exportingPdf ? "Building…" : "Export PDF"}
+          </button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
         <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-          {activeCount} active · {portalCount} invited · {rows.length} total
+          {activityCounts.sending} sending · {activityCounts.stale} stale ·{" "}
+          {activityCounts.never} never sent · {notAcceptedCount} haven&apos;t accepted invite ·{" "}
+          {activeCount} active · {rows.length} total
         </p>
         {filtered.length > 0 && (
           <p className="text-[11px] font-semibold text-slate-400">
