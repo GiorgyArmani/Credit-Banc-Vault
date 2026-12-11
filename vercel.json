@@ -47,9 +47,7 @@
     {
       "path": "/api/cron/partner-nudges",
       "schedule": "45 14 * * 1-5"
-    },
-    {
-    "regions": ["<the nearest Vercel region>"]
     }
-  ]
+  ],
+  "regions": ["cle1"]
 }
