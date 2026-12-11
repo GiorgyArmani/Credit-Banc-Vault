@@ -84,7 +84,7 @@ export function UnderwritingShell({ children }: { children: React.ReactNode }) {
                         >
                             <Menu className="h-6 w-6 text-slate-600" />
                         </button>
-                        <div className="text-sm font-bold text-slate-900 uppercase tracking-widest">{currentTitle}</div>
+                        <div className="text-sm font-semibold text-slate-900">{currentTitle}</div>
                         <NotificationBell clientBasePath="/underwriting/dashboard/clients" />
                     </div>
                     {/* Search row — desktop keeps it in the topbar; mobile gets its own row. */}
@@ -108,12 +108,12 @@ export function UnderwritingShell({ children }: { children: React.ReactNode }) {
                             <>
                                 <div className="h-8 w-px bg-slate-200" />
                                 <div className="flex items-center gap-3">
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-xs font-bold text-white">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-xs font-semibold text-white">
                                         {name.split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase()}
                                     </span>
                                     <span className="hidden text-left lg:block">
-                                        <span className="block text-xs font-bold leading-none text-slate-900">{name}</span>
-                                        <span className="block text-[10px] uppercase tracking-tighter text-slate-500">Underwriting</span>
+                                        <span className="block text-xs font-semibold leading-none text-slate-900">{name}</span>
+                                        <span className="block text-xs text-slate-500">Underwriting</span>
                                     </span>
                                 </div>
                             </>

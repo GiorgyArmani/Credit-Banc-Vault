@@ -92,7 +92,7 @@ export function GroupPicker({
         className="w-64 rounded-xl border-outline-variant/30 p-1.5"
         onClick={e => e.stopPropagation()}
       >
-        <p className="px-2 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-outline">
+        <p className="px-2 py-1.5 text-xs font-medium text-slate-500">
           My groups
         </p>
         <ul className="max-h-64 overflow-y-auto">

@@ -14,6 +14,8 @@
 //      effectively a decline, and weekly pings forever would be noise.
 //      Stateless: the job runs once a day, so each day count is hit on exactly
 //      one run.
+//   Only status 'submitted' is chased: 'pending_stips' means the lender asked
+//   for documents and the CLIENT owes them, so nudging the lender is noise.
 //   Steps 2–3 chase only the ACTIVE round (newest deal per business, the same
 //   rule as the UW working list). A past round's lenders can't be worked from
 //   the file any more, so chasing them was noise UW could not clear.

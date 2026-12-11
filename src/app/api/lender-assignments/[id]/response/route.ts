@@ -47,10 +47,12 @@ const supabase_admin = createClient(
 );
 
 // The post-submission lifecycle states UW may toggle between via the dropdown.
-const SELECTABLE_STATUSES = ['submitted', 'approved_by_lender', 'declined_by_lender'] as const;
+// pending_stips = the lender asked for documents and the CLIENT owes them; the
+// follow-up cron only chases 'submitted', so this is how UW silences it.
+const SELECTABLE_STATUSES = ['submitted', 'pending_stips', 'approved_by_lender', 'declined_by_lender'] as const;
 // A file must already be at one of these (i.e. out the door) before UW can move
 // it around the lifecycle.
-const TRANSITIONABLE_FROM = new Set(['submitted', 'approved_by_lender', 'declined_by_lender', 'funded']);
+const TRANSITIONABLE_FROM = new Set(['submitted', 'pending_stips', 'approved_by_lender', 'declined_by_lender', 'funded']);
 // The states a lender has actually answered from. Only these can be re-submitted.
 const VERDICT_STATUSES = new Set(['approved_by_lender', 'declined_by_lender']);
 
@@ -188,8 +190,14 @@ export async function PATCH(
     } else if (next_status === 'submitted') {
       update_payload.responded_at = null;
       // A genuine re-submission is a fresh send; a misclick correction is not.
+      // Stips delivered (pending_stips → submitted) deliberately keeps
+      // submitted_at: moving it makes the lender-API engine read the file as
+      // manually re-submitted (isResubmittedSinceSend) and ignore its answers.
       if (is_resubmission) update_payload.submitted_at = now;
     }
+    // Stips in and out are internal bookkeeping, not a lender event: no admin
+    // email / Slack post either way.
+    const stips_move = next_status === 'pending_stips' || existing.status === 'pending_stips';
 
     const { data: updated, error: update_error } = await supabase_admin
       .from('client_lender_assignments')
@@ -246,7 +254,7 @@ export async function PATCH(
     // detached promise with no awaited work behind it never finishes — which is
     // exactly why lender verdicts stopped reaching Slack while /submit (which
     // awaits its own Slack summary) kept working. after() keeps it alive.
-    after(async () => {
+    if (!stips_move || VERDICT_STATUSES.has(next_status)) after(async () => {
       try {
         await notifyAdminsOfLenderPipelineEvent(
           {

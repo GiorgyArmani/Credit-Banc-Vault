@@ -9,9 +9,6 @@ import {
   Search,
   Loader2,
   AlertCircle,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
 } from "lucide-react";
@@ -30,19 +27,12 @@ enum ComponentState {
   SUCCESS = "SUCCESS",
 }
 
-const BUCKET_META: {
-  key: LeadBucket;
-  label: string;
-  icon: typeof ShieldCheck;
-  tile: string;
-  /** Selected state. /15 /35 etc. don't exist on this Tailwind — stay on /10 steps. */
-  selected: string;
-  value: string;
-}[] = [
-  { key: "ready", label: "Ready", icon: ShieldCheck, tile: "bg-primary-container/10 border-primary/25", selected: "bg-primary-container/20 border-primary ring-1 ring-primary", value: "text-primary-fixed" },
-  { key: "active", label: "Vaults", icon: Clock, tile: "bg-blue-400/10 border-blue-400/25", selected: "bg-blue-400/20 border-blue-300 ring-1 ring-blue-300", value: "text-blue-300" },
-  { key: "funded", label: "Funded", icon: CheckCircle2, tile: "bg-violet-400/10 border-violet-400/25", selected: "bg-violet-400/20 border-violet-300 ring-1 ring-violet-300", value: "text-violet-300" },
-  { key: "declined", label: "Declined", icon: AlertCircle, tile: "bg-rose-400/10 border-rose-400/25", selected: "bg-rose-400/20 border-rose-300 ring-1 ring-rose-300", value: "text-rose-300" },
+// Dot colours match LoanPipelineBadge: amber = someone must act, mint = money moved.
+const BUCKET_META: { key: LeadBucket; label: string; dot: string }[] = [
+  { key: "ready", label: "Ready for review", dot: "bg-amber-500" },
+  { key: "active", label: "Vaults", dot: "bg-cb-navy" },
+  { key: "funded", label: "Funded", dot: "bg-cb-mint" },
+  { key: "declined", label: "Declined", dot: "bg-red-500" },
 ];
 
 export default function UnderwritingDashboardPage() {
@@ -159,64 +149,45 @@ export default function UnderwritingDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header band — the one dark surface on this page. */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/5 bg-on-secondary-fixed p-8 text-white md:p-10">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl"
-        />
-        <div className="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-xl space-y-3">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-primary">
-                <ShieldCheck className="h-6 w-6" aria-hidden />
-              </span>
-              <h1 className="font-headline text-3xl font-extrabold leading-[1.02] tracking-tighter md:text-4xl">
-                Underwriting Portal
-              </h1>
-            </div>
-            <p className="leading-relaxed text-white/70">
-              Track client submissions and active vaults to process funding applications.
-            </p>
-          </div>
+      <header>
+        <h1 className="text-2xl font-semibold text-cb-navy">Review queue</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Files submitted to underwriting, and every vault you can look up
+        </p>
+      </header>
 
-          {/* The bucket tiles ARE the tabs — one control instead of the same four
-              counts shown twice. No tile is selected while a group chip is. */}
-          <div role="tablist" aria-label="Queue buckets" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {BUCKET_META.map(meta => {
-              const Icon = meta.icon;
-              const selected = !active_group_id && active_tab === meta.key;
-              return (
-                <button
-                  key={meta.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => {
-                    set_active_tab(meta.key);
-                    set_active_group_id(null);
-                  }}
-                  className={clsx(
-                    "flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left backdrop-blur-md transition",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                    selected ? meta.selected : clsx(meta.tile, "opacity-70 hover:opacity-100")
-                  )}
-                >
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/50">
-                      {meta.label}
-                    </p>
-                    <p className={clsx("mt-1 text-2xl font-extrabold leading-none tabular-nums", meta.value)}>
-                      {byBucket[meta.key].length}
-                    </p>
-                  </div>
-                  <Icon className={clsx("h-6 w-6", selected ? meta.value : "text-white/25")} aria-hidden />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* The bucket tiles ARE the tabs — one control instead of the same four
+          counts shown twice. No tile is selected while a group chip is. */}
+      <div role="tablist" aria-label="Queue buckets" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {BUCKET_META.map(meta => {
+          const selected = !active_group_id && active_tab === meta.key;
+          return (
+            <button
+              key={meta.key}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => {
+                set_active_tab(meta.key);
+                set_active_group_id(null);
+              }}
+              className={clsx(
+                "rounded-xl border bg-white px-4 py-3 text-left transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-navy",
+                selected ? "border-cb-navy ring-1 ring-cb-navy" : "border-slate-200 hover:border-slate-300"
+              )}
+            >
+              <span className="flex items-center gap-2 text-sm text-slate-600">
+                <span className={clsx("h-2 w-2 rounded-full", meta.dot)} aria-hidden />
+                {meta.label}
+              </span>
+              <span className="mt-1 block text-2xl font-semibold tabular-nums text-cb-navy">
+                {byBucket[meta.key].length}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Sort + search */}
       <div className="flex justify-end">
@@ -228,7 +199,7 @@ export default function UnderwritingDashboardPage() {
             variant="outline"
             onClick={toggleAgeOrder}
             title="Sort by file age"
-            className="h-11 shrink-0 gap-1.5 rounded-xl border-outline-variant/30 bg-white px-3 text-xs font-semibold text-on-surface-variant"
+            className="h-10 shrink-0 gap-1.5 rounded-lg border-slate-200 bg-white px-3 text-sm font-medium text-slate-700"
           >
             {sort_key === "age" && sort_dir === "asc" ? (
               <ArrowUpNarrowWide className="h-4 w-4" aria-hidden />
@@ -239,15 +210,16 @@ export default function UnderwritingDashboardPage() {
           </Button>
           <div className="relative w-full">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden
             />
             <Input
               type="search"
-              placeholder="Search name, company, advisor..."
+              placeholder="Search"
               value={search_query}
               onChange={e => set_search_query(e.target.value)}
-              className="h-11 rounded-xl border-outline-variant/30 bg-white pl-9 text-sm"
+              aria-label="Search by name, company or advisor"
+              className="h-10 rounded-lg border-slate-200 bg-white pl-9 text-sm"
             />
           </div>
         </div>
@@ -276,26 +248,19 @@ export default function UnderwritingDashboardPage() {
     if (component_state === ComponentState.LOADING) {
       return (
         <div className="flex flex-col items-center justify-center gap-3 py-24">
-          <Loader2 className="h-7 w-7 animate-spin text-primary" aria-hidden />
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-outline">
-            Syncing data
-          </p>
+          <Loader2 className="h-6 w-6 animate-spin text-slate-400" aria-hidden />
+          <p className="text-sm text-slate-500">Loading the queue</p>
         </div>
       );
     }
 
     if (component_state === ComponentState.ERROR) {
       return (
-        <div className="mx-auto max-w-md rounded-2xl border border-outline-variant/30 bg-white p-10 text-center shadow-[0_1px_2px_rgba(0,3,33,0.04)]">
-          <AlertCircle className="mx-auto mb-4 h-9 w-9 text-error" aria-hidden />
-          <h3 className="font-headline text-xl font-extrabold tracking-tighter text-on-secondary-fixed">
-            Sync error
-          </h3>
-          <p className="mb-6 mt-1 text-sm text-on-surface-variant">{error_message}</p>
-          <Button
-            onClick={fetch_data}
-            className="bg-on-secondary-fixed text-primary-fixed hover:bg-on-secondary-fixed/90"
-          >
+        <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center">
+          <AlertCircle className="mx-auto mb-3 h-6 w-6 text-red-500" aria-hidden />
+          <h3 className="text-base font-semibold text-cb-navy">The queue didn’t load</h3>
+          <p className="mb-5 mt-1 text-sm text-slate-600">{error_message}</p>
+          <Button onClick={fetch_data} className="bg-cb-navy text-white hover:bg-cb-navy/90">
             Retry
           </Button>
         </div>
@@ -304,15 +269,12 @@ export default function UnderwritingDashboardPage() {
 
     if (visible.length === 0) {
       return (
-        <div className="mx-auto max-w-xl rounded-2xl border border-dashed border-outline-variant/50 bg-white p-14 text-center">
-          <Search className="mx-auto mb-4 h-8 w-8 text-outline/50" aria-hidden />
-          <h3 className="font-headline text-xl font-extrabold tracking-tighter text-on-secondary-fixed">
-            Nothing here
-          </h3>
-          <p className="mt-1 text-sm text-on-surface-variant">
+        <div className="mx-auto max-w-xl rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <h3 className="text-base font-semibold text-cb-navy">No files here</h3>
+          <p className="mt-1 text-sm text-slate-600">
             {activeGroup
               ? "No files match this group yet. Adjust its rules, or add files from the list."
-              : "Try adjusting your search, or switch tabs."}
+              : "Try another search, or switch tabs"}
           </p>
         </div>
       );

@@ -299,6 +299,7 @@ export default function UnderwritingClientDetailsPage() {
             const label =
                 status === 'approved_by_lender' ? 'Marked as approved by lender' :
                 status === 'declined_by_lender' ? 'Marked as declined by lender' :
+                status === 'pending_stips' ? 'Marked as pending stips — lender follow-ups paused' :
                 'Marked as awaiting lender';
             toast.success(label);
             await fetch_lender_assignments();

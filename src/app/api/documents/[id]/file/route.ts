@@ -33,6 +33,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { resolveDocumentForCaller, resolveServedFileName } from "@/lib/document-access";
 import { DOCUMENTS_BUCKET } from "@/lib/watermark";
+import { withDownloadName } from "@/lib/signed-download-url";
 
 export const dynamic = "force-dynamic";
 
@@ -65,11 +66,7 @@ export async function GET(
     const admin = createAdminClient();
     const { data: signed, error } = await admin.storage
       .from(DOCUMENTS_BUCKET)
-      .createSignedUrl(
-        doc.storage_path,
-        SIGNED_URL_TTL_SECONDS,
-        wants_download ? { download: resolveServedFileName(doc) } : undefined
-      );
+      .createSignedUrl(doc.storage_path, SIGNED_URL_TTL_SECONDS);
 
     if (error || !signed?.signedUrl) {
       // Usually a row that outlived its storage object.
@@ -81,7 +78,10 @@ export async function GET(
 
     // 302, not a permanent redirect: the target is short-lived and must never
     // be cached by a proxy or the browser as this route's stable answer.
-    return NextResponse.redirect(signed.signedUrl, {
+    const target = wants_download
+      ? withDownloadName(signed.signedUrl, resolveServedFileName(doc))
+      : signed.signedUrl;
+    return NextResponse.redirect(target, {
       status: 302,
       headers: { "Cache-Control": "no-store, max-age=0" },
     });

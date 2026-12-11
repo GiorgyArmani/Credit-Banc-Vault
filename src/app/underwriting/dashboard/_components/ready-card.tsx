@@ -44,14 +44,14 @@ export function ReadyCard({
           onOpen(href);
         }
       }}
-      className="group flex cursor-pointer flex-col gap-4 rounded-2xl border border-outline-variant/30 bg-white p-5 shadow-[0_1px_2px_rgba(0,3,33,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_34px_-18px_rgba(32,37,54,0.4)] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex cursor-pointer flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-cb-navy"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-headline truncate text-lg font-extrabold leading-tight tracking-tighter text-on-secondary-fixed transition-colors group-hover:text-on-primary-container">
+          <h3 className="truncate text-base font-semibold leading-tight text-cb-navy group-hover:underline">
             {lead.company_name}
           </h3>
-          <p className="mt-0.5 truncate text-sm text-on-surface-variant">{lead.client_name}</p>
+          <p className="mt-0.5 truncate text-sm text-slate-600">{lead.client_name}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <GroupPicker
@@ -60,7 +60,7 @@ export function ReadyCard({
             currentUserId={currentUserId}
             onChanged={onMembershipChange}
           />
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-dim/30 text-outline transition-all group-hover:bg-on-secondary-fixed group-hover:text-primary-fixed">
+          <span className="flex h-8 w-8 items-center justify-center text-slate-400 transition-colors group-hover:text-cb-navy">
             <ChevronRight className="h-4 w-4" aria-hidden />
           </span>
         </div>
@@ -72,15 +72,13 @@ export function ReadyCard({
         <LendersWaiting count={lead.lenders_waiting ?? 0} days={lead.lender_wait_days ?? 0} />
       </div>
 
-      <div className="flex items-end justify-between gap-3 border-t border-outline-variant/25 pt-3">
+      <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-outline">
-            Capital requested
-          </p>
-          <p className="font-headline text-2xl font-extrabold tracking-tighter text-on-secondary-fixed">
+          <p className="text-xs text-slate-500">Capital requested</p>
+          <p className="text-xl font-semibold tabular-nums text-cb-navy">
             {formatCurrency(lead.capital_requested)}
           </p>
-          <p className="mt-0.5 truncate text-xs text-outline">{lead.advisor_name}</p>
+          <p className="mt-0.5 truncate text-xs text-slate-500">{lead.advisor_name}</p>
         </div>
         <DocCount
           approved={lead.docs_approved}

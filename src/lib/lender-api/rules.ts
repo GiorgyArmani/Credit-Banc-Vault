@@ -160,7 +160,11 @@ export function decideStatusAction(
 ): StatusAction {
   // Only a file still waiting on the lender is touched: never overwrite a
   // verdict UW recorded by hand, never reopen a funded deal.
-  if (assignmentStatus !== "submitted") return { type: "none" };
+  // pending_stips is still waiting on the lender's final word (we owe them
+  // documents), so a verdict is recorded; a repeat "needs info" is not news.
+  if (assignmentStatus === "pending_stips") {
+    if (status.kind !== "approved" && status.kind !== "declined") return { type: "none" };
+  } else if (assignmentStatus !== "submitted") return { type: "none" };
   // Re-submitted by hand after this send: this lead's status (often the old
   // verdict) says nothing about the new submission.
   if (opts.resubmittedSinceSend) return { type: "none" };

@@ -52,19 +52,19 @@ export function LeadTable({
   onMembershipChange: (groupId: string, clientVaultId: string, mode: MembershipMode | null) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-outline-variant/30 bg-white shadow-[0_1px_2px_rgba(0,3,33,0.04)]">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       {/* Wide content scrolls inside its own container so the page body never
           scrolls sideways. */}
       <div className="overflow-x-auto">
         <table className="w-full min-w-full border-collapse">
           <thead className="hidden md:table-header-group">
-            <tr className="border-b border-outline-variant/30 bg-surface-bright">
+            <tr className="border-b border-slate-200">
               {COLUMNS.map(col => (
                 <th
                   key={col.label}
                   scope="col"
                   className={clsx(
-                    "px-4 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-outline",
+                    "px-4 py-3 text-xs font-medium text-slate-500",
                     col.className
                   )}
                   aria-sort={
@@ -80,8 +80,8 @@ export function LeadTable({
                       type="button"
                       onClick={() => onSort(col.key as SortKey)}
                       className={clsx(
-                        "inline-flex items-center gap-1 transition-colors hover:text-on-surface",
-                        sortKey === col.key && "text-on-secondary-fixed"
+                        "inline-flex items-center gap-1 transition-colors hover:text-slate-800",
+                        sortKey === col.key && "text-cb-navy"
                       )}
                     >
                       {col.label}
@@ -103,7 +103,7 @@ export function LeadTable({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-outline-variant/20">
+          <tbody className="divide-y divide-slate-100">
             {leads.map(lead => (
               <LeadRow
                 key={lead.id}
@@ -147,26 +147,26 @@ function LeadRow({
           onOpen(href);
         }
       }}
-      className="group block cursor-pointer transition-colors hover:bg-surface-bright focus:outline-none focus-visible:bg-surface-bright focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary md:table-row"
+      className="group block cursor-pointer transition-colors hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cb-navy md:table-row"
     >
       {/* Business — carries the owner underneath, and on mobile everything
           else too. */}
       <td className="block px-4 pb-1 pt-4 md:table-cell md:py-3">
-        <span className="block truncate font-semibold text-on-secondary-fixed transition-colors group-hover:text-on-primary-container">
+        <span className="block truncate text-sm font-medium text-cb-navy">
           {lead.company_name}
         </span>
-        <span className="block truncate text-xs text-outline">{lead.client_name}</span>
-        <span className="mt-0.5 block truncate text-xs text-outline lg:hidden">
+        <span className="block truncate text-xs text-slate-500">{lead.client_name}</span>
+        <span className="mt-0.5 block truncate text-xs text-slate-500 lg:hidden">
           {lead.advisor_name}
         </span>
       </td>
 
       <td className="hidden px-4 py-3 lg:table-cell">
-        <span className="block truncate text-sm text-on-surface-variant">{lead.advisor_name}</span>
+        <span className="block truncate text-sm text-slate-600">{lead.advisor_name}</span>
       </td>
 
       <td className="block px-4 py-1 text-left md:table-cell md:py-3 md:text-right">
-        <span className="font-semibold tabular-nums text-on-secondary-fixed">
+        <span className="text-sm tabular-nums text-cb-navy">
           {formatCurrency(lead.capital_requested)}
         </span>
       </td>
@@ -196,7 +196,7 @@ function LeadRow({
             onChanged={onMembershipChange}
           />
           <ChevronRight
-            className="h-4 w-4 shrink-0 text-outline transition-transform group-hover:translate-x-0.5 group-hover:text-on-secondary-fixed"
+            className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-cb-navy"
             aria-hidden
           />
         </div>

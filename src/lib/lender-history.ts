@@ -28,6 +28,7 @@ import type { FundingDeal } from "@/lib/funding-deals";
 export type LenderStatus =
   | "pending"
   | "submitted"
+  | "pending_stips"
   | "approved_by_lender"
   | "declined_by_lender"
   | "funded";
@@ -80,6 +81,7 @@ export function isWarningStatus(status: string): boolean {
 export const LENDER_STATUS_LABEL: Record<LenderStatus, string> = {
   pending: "Not yet submitted",
   submitted: "Submitted — awaiting response",
+  pending_stips: "Pending stips — waiting on client",
   approved_by_lender: "Approved",
   declined_by_lender: "Declined",
   funded: "Funded",
@@ -126,6 +128,7 @@ const DECISIVENESS: Record<string, number> = {
   declined_by_lender: 3,
   approved_by_lender: 2,
   submitted: 1,
+  pending_stips: 1,
   pending: 0,
 };
 

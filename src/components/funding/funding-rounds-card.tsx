@@ -66,6 +66,7 @@ function money(n: number | null): string {
 const LENDER_PILL: Record<LenderStatus, string> = {
   pending: "bg-slate-100 text-slate-500",
   submitted: "bg-sky-100 text-sky-700",
+  pending_stips: "bg-amber-50 text-amber-700",
   approved_by_lender: "bg-emerald-100 text-emerald-700",
   declined_by_lender: "bg-amber-100 text-amber-800",
   funded: "bg-emerald-600 text-white",
@@ -385,7 +386,8 @@ export function FundingRoundsCard({
                           // Awaiting: how long it has been out. Answered: how
                           // long it took. Both are what the spreadsheet's date
                           // columns were actually for.
-                          const unanswered_closed = round_closed && status === "submitted";
+                          const unanswered_closed =
+                            round_closed && (status === "submitted" || status === "pending_stips");
                           const waiting =
                             status === "submitted" && !unanswered_closed ? days_between(l.submitted_at, null) : null;
                           const turnaround =

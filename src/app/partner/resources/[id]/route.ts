@@ -13,6 +13,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isWebinarId as isUuid } from "@/lib/webinars-shared";
 import { PARTNER_RESOURCES_BUCKET } from "@/lib/partner-resources-shared";
+import { withDownloadName } from "@/lib/signed-download-url";
 
 // Long enough for a browser PDF viewer to finish its range requests.
 const LINK_TTL_SECONDS = 5 * 60;
@@ -57,11 +58,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const download = req.nextUrl.searchParams.get("download") === "1";
   const { data: signed, error: signError } = await db.storage
     .from(PARTNER_RESOURCES_BUCKET)
-    .createSignedUrl(row.file_path, LINK_TTL_SECONDS, download ? { download: row.file_name } : undefined);
+    .createSignedUrl(row.file_path, LINK_TTL_SECONDS);
   if (signError || !signed?.signedUrl) {
     console.error(`partner-resources: no signed url for ${row.file_path}:`, signError);
     return message("Couldn't open this file right now — go back and try again.", 500);
   }
 
-  return NextResponse.redirect(signed.signedUrl);
+  return NextResponse.redirect(download ? withDownloadName(signed.signedUrl, row.file_name) : signed.signedUrl);
 }

@@ -173,7 +173,7 @@ export async function recordLenderVerdict(
       updated_at: now,
     })
     .eq("id", args.assignmentId)
-    .eq("status", "submitted")
+    .in("status", ["submitted", "pending_stips"])
     .select("id, client_id, lender_name, specialty, response_notes")
     .maybeSingle();
 

@@ -62,18 +62,19 @@ export function DocCount({
     <span className={clsx("inline-flex items-center gap-1.5 whitespace-nowrap", className)}>
       <span
         className={clsx(
-          "text-xs font-bold tabular-nums",
-          complete ? "text-on-primary-container" : "text-on-surface-variant"
+          "text-xs font-medium tabular-nums",
+          complete ? "text-cb-emerald700" : "text-slate-700"
         )}
       >
         {approved}/{total}
       </span>
-      <span className="text-[10px] font-medium text-outline">approved</span>
+      <span className="text-xs text-slate-500">approved</span>
       {awaiting > 0 && (
         <span
-          className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700"
+          className="inline-flex items-center gap-1 text-xs font-medium text-amber-700"
           title={`${awaiting} document${awaiting === 1 ? "" : "s"} uploaded and awaiting review`}
         >
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
           {awaiting} to review
         </span>
       )}
@@ -88,8 +89,8 @@ export function AgeCell({ days, className }: { days: number; className?: string 
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1 text-xs font-semibold tabular-nums",
-        stale ? "text-amber-600" : "text-outline",
+        "inline-flex items-center gap-1 text-xs tabular-nums",
+        stale ? "font-medium text-amber-700" : "text-slate-500",
         className
       )}
       title={stale ? "In the queue two weeks or more" : undefined}
@@ -107,12 +108,13 @@ export function LendersWaiting({ count, days, className }: { count: number; days
   return (
     <span
       className={clsx(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-        days >= 7 ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600",
+        "inline-flex items-center gap-1 text-xs tabular-nums",
+        days >= 7 ? "font-medium text-amber-700" : "text-slate-500",
         className
       )}
       title={`${count} lender${count === 1 ? "" : "s"} have not answered; the longest has waited ${days} day${days === 1 ? "" : "s"}`}
     >
+      <span className={clsx("h-1.5 w-1.5 rounded-full", days >= 7 ? "bg-amber-500" : "bg-slate-300")} aria-hidden />
       {count} lender{count === 1 ? "" : "s"} waiting · {days}d
     </span>
   );

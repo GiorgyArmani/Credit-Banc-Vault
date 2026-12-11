@@ -29,6 +29,7 @@ import { NextResponse } from "next/server";
 import { resolveShareFile, SIGNED_URL_TTL_SECONDS } from "@/lib/share-links";
 import { getWatermarkedPath, DOCUMENTS_BUCKET } from "@/lib/watermark";
 import { resolveServedFileName } from "@/lib/document-access";
+import { withDownloadName } from "@/lib/signed-download-url";
 
 export const dynamic = "force-dynamic";
 // Stamping a large multi-page statement is the slow path, and it only happens
@@ -68,11 +69,7 @@ export async function GET(
 
     const { data: signed, error } = await supabase.storage
       .from(DOCUMENTS_BUCKET)
-      .createSignedUrl(
-        serve.path,
-        SIGNED_URL_TTL_SECONDS,
-        wants_download ? { download: download_name } : undefined
-      );
+      .createSignedUrl(serve.path, SIGNED_URL_TTL_SECONDS);
 
     if (error || !signed?.signedUrl) {
       // Usually means the row outlived its storage object — see
@@ -84,7 +81,7 @@ export async function GET(
 
     // 302, not 307/permanent: the target is a short-lived signed URL and must
     // never be cached by a proxy or a browser as this route's stable answer.
-    return NextResponse.redirect(signed.signedUrl, {
+    return NextResponse.redirect(wants_download ? withDownloadName(signed.signedUrl, download_name) : signed.signedUrl, {
       status: 302,
       headers: {
         "Cache-Control": "no-store, max-age=0",

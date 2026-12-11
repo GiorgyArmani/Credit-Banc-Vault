@@ -186,6 +186,16 @@ describe("decideStatusAction", () => {
     expect(decideStatusAction("approved_by_lender", needs, changed)).toEqual({ type: "none" });
   });
 
+  it("records a verdict on pending stips but never re-notifies needs-info", () => {
+    expect(decideStatusAction("pending_stips", approved, unchanged)).toEqual({
+      type: "verdict",
+      status: "approved_by_lender",
+      note: "terms",
+    });
+    expect(decideStatusAction("pending_stips", needs, changed)).toEqual({ type: "none" });
+    expect(decideStatusAction("pending_stips", working, changed)).toEqual({ type: "none" });
+  });
+
   it("does nothing for in-progress stages", () => {
     expect(decideStatusAction("submitted", working, changed)).toEqual({ type: "none" });
   });

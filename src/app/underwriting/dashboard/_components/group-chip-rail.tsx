@@ -104,7 +104,7 @@ export function GroupChipRail({
                 onClick={() => onSelect(active ? null : group.id)}
                 aria-pressed={active}
                 className={clsx(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all",
+                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
                   active
                     ? "border-on-secondary-fixed bg-on-secondary-fixed text-primary-fixed"
                     : "border-outline-variant/40 bg-white text-on-surface-variant hover:border-primary/50 hover:text-on-secondary-fixed"

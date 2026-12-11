@@ -36,14 +36,14 @@ export interface LenderAssignment {
     admin_review_notes: string | null;
     admin_reviewed_at: string | null;
     source: 'match_tool' | 'admin_manual';
-    status: 'pending' | 'submitted' | 'approved_by_lender' | 'declined_by_lender' | 'funded';
+    status: 'pending' | 'submitted' | 'pending_stips' | 'approved_by_lender' | 'declined_by_lender' | 'funded';
     /** The lender's answer, pasted by UW (offer terms, stips, calculator link). */
     response_notes?: string | null;
     submitted_at?: string | null;
 }
 
 /** The three statuses a submitted row can be moved between from the inline dropdown. */
-export type SubmittedLifecycleStatus = 'submitted' | 'approved_by_lender' | 'declined_by_lender';
+export type SubmittedLifecycleStatus = 'submitted' | 'pending_stips' | 'approved_by_lender' | 'declined_by_lender';
 
 // Effective UI states for a lender assignment. The matching engine proposes
 // (decision), UW selects, and the selection is cleared for outreach on the spot
@@ -62,6 +62,7 @@ export type LenderRowState =
     | 'removed_by_admin'       // decision = approved, admin_review = rejected
     | 'ready_to_submit'        // on the file, status = pending
     | 'submitted'              // status = submitted, awaiting lender
+    | 'pending_stips'          // lender asked for docs, waiting on the client
     | 'approved_by_lender'     // lender approved the submission
     | 'declined_by_lender'     // lender declined the submission
     | 'funded';                // deal funded
@@ -73,6 +74,7 @@ export function derive_lender_row_state(a: LenderAssignment): LenderRowState {
     if (a.status === 'approved_by_lender') return 'approved_by_lender';
     if (a.status === 'declined_by_lender') return 'declined_by_lender';
     if (a.status === 'submitted') return 'submitted';
+    if (a.status === 'pending_stips') return 'pending_stips';
     return 'ready_to_submit';
 }
 
@@ -132,6 +134,7 @@ export function LenderPanel({
         removed_by_admin:    { label: 'Removed (admin)',     classes: 'bg-orange-100 text-orange-700 hover:bg-orange-100' },
         ready_to_submit:     { label: 'Ready to submit',     classes: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' },
         submitted:           { label: 'Submitted · awaiting lender', classes: 'bg-blue-100 text-blue-700 hover:bg-blue-100' },
+        pending_stips:       { label: 'Pending stips · waiting on client', classes: 'bg-amber-100 text-amber-800 hover:bg-amber-100' },
         approved_by_lender:  { label: 'Approved by lender',  classes: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-100' },
         declined_by_lender:  { label: 'Declined by lender',  classes: 'bg-rose-100 text-rose-700 hover:bg-rose-100' },
         funded:              { label: 'Funded',              classes: 'bg-violet-100 text-violet-700 hover:bg-violet-100' },
@@ -199,10 +202,12 @@ export function LenderPanel({
                         // status dropdown instead of a static badge.
                         const is_lifecycle_row =
                             row_state === 'submitted' ||
+                            row_state === 'pending_stips' ||
                             row_state === 'approved_by_lender' ||
                             row_state === 'declined_by_lender';
                         const tile_classes =
                             row_state === 'submitted'           ? 'bg-blue-500 text-white' :
+                            row_state === 'pending_stips'       ? 'bg-amber-500 text-white' :
                             row_state === 'approved_by_lender'  ? 'bg-emerald-500 text-white' :
                             row_state === 'ready_to_submit'     ? 'bg-emerald-500 text-white' :
                             row_state === 'funded'              ? 'bg-violet-500 text-white' :
@@ -210,6 +215,7 @@ export function LenderPanel({
                                                                    'bg-rose-500 text-white';
                         const tile_glyph =
                             row_state === 'submitted'           ? '→' :
+                            row_state === 'pending_stips'       ? '…' :
                             row_state === 'approved_by_lender'  ? '✓' :
                             row_state === 'ready_to_submit'     ? '✓' :
                             row_state === 'funded'              ? '★' :
@@ -301,6 +307,7 @@ export function LenderPanel({
                                                     )}
                                                 >
                                                     <option value="submitted">Submitted · awaiting lender</option>
+                                                    <option value="pending_stips">Pending stips · waiting on client</option>
                                                     <option value="approved_by_lender">Lender approved</option>
                                                     <option value="declined_by_lender">Lender declined</option>
                                                 </select>

@@ -14,6 +14,7 @@ export type ProviderId = "forward_financing" | "credibly" | "bitty" | "loot" | "
 export type AssignmentStatus =
   | "pending"
   | "submitted"
+  | "pending_stips"
   | "approved_by_lender"
   | "declined_by_lender"
   | "funded";

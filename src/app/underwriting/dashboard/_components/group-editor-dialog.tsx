@@ -139,7 +139,7 @@ export function GroupEditorDialog({
     <Dialog open={open} onOpenChange={v => !v && onClose()}>
       <DialogContent className="max-h-[85vh] gap-0 overflow-y-auto rounded-2xl border-outline-variant/30 sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-headline text-xl font-extrabold tracking-tighter text-on-secondary-fixed">
+          <DialogTitle className="text-lg font-semibold text-cb-navy">
             {group ? "Edit group" : "New group"}
           </DialogTitle>
           <DialogDescription className="text-on-surface-variant">
@@ -338,7 +338,7 @@ export function GroupEditorDialog({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-outline">
+      <p className="mb-1.5 text-xs font-medium text-slate-500">
         {label}
       </p>
       {children}

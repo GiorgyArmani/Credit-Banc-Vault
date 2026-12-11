@@ -8,13 +8,8 @@ export default function LenderGuidelinesPage() {
       {/* Header Bar */}
       <header className="flex-shrink-0 bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-black uppercase tracking-tighter text-slate-900">Lender Guidelines</h1>
-          <p className="text-sm text-slate-500 mt-1">Manage lending criteria and database for the matching engine</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full">
-            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-widest">Underwriting Panel</span>
-          </div>
+          <h1 className="text-2xl font-semibold text-cb-navy">Lender guidelines</h1>
+          <p className="text-sm text-slate-600 mt-1">The lending criteria Lender Match checks every file against</p>
         </div>
       </header>
 
