@@ -383,7 +383,7 @@ function CurrencyInput({
       }}
       placeholder={placeholder}
       title="Supports math: type e.g. 5300+2500-3000 and press Enter"
-      className={`w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-right text-sm font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors ${className}`}
+      className={`w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-right text-sm tabular-nums text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cb-navy focus:ring-1 focus:ring-cb-navy/20 transition-colors ${className}`}
     />
   );
 }
@@ -405,7 +405,7 @@ function TextInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 transition-colors ${className}`}
+      className={`w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cb-navy focus:ring-1 focus:ring-cb-navy/20 transition-colors ${className}`}
     />
   );
 }
@@ -413,8 +413,8 @@ function TextInput({
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col items-end gap-0.5">
-      <span className="text-[10px] text-slate-500 uppercase tracking-wider whitespace-nowrap">{label}</span>
-      <span className="text-sm font-mono font-semibold text-emerald-500">{value}</span>
+      <span className="text-xs text-slate-500 whitespace-nowrap">{label}</span>
+      <span className="text-sm tabular-nums font-semibold text-cb-navy">{value}</span>
     </div>
   );
 }
@@ -422,11 +422,11 @@ function StatCell({ label, value }: { label: string; value: string }) {
 function SectionHeader({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 mb-4">
-      <div className="h-px flex-1 bg-gradient-to-r from-slate-200 to-transparent" />
-      <span className="text-xs font-bold tracking-[0.2em] uppercase text-slate-500 whitespace-nowrap px-2">
+      <div className="h-px flex-1 bg-slate-200" />
+      <span className="text-sm font-semibold text-cb-navy whitespace-nowrap px-2">
         {children}
       </span>
-      <div className="h-px flex-1 bg-gradient-to-l from-slate-200 to-transparent" />
+      <div className="h-px flex-1 bg-slate-200" />
     </div>
   );
 }
@@ -487,12 +487,12 @@ function AccountBlock({
   const sumNegDays = sumOfIntegers(activeMonths.map((m) => m.negativeDays));
 
   const ROWS: { key: keyof MonthlyData; label: string; isMoney: boolean }[] = [
-    { key: "totalDeposits", label: "Total Deposits", isMoney: true },
-    { key: "beginningBalance", label: "Beginning Balance", isMoney: true },
-    { key: "endingBalance", label: "Ending Balance", isMoney: true },
-    { key: "avgDailyBalance", label: "Avg Daily Balance", isMoney: true },
-    { key: "numDeposits", label: "# of Deposits", isMoney: false },
-    { key: "negativeDays", label: "Negative Days", isMoney: false },
+    { key: "totalDeposits", label: "Total deposits", isMoney: true },
+    { key: "beginningBalance", label: "Beginning balance", isMoney: true },
+    { key: "endingBalance", label: "Ending balance", isMoney: true },
+    { key: "avgDailyBalance", label: "Avg daily balance", isMoney: true },
+    { key: "numDeposits", label: "# of deposits", isMoney: false },
+    { key: "negativeDays", label: "Negative days", isMoney: false },
   ];
 
   return (
@@ -500,7 +500,7 @@ function AccountBlock({
       {/* Account header */}
       <div className="flex items-center gap-4 px-4 py-3 bg-slate-50 border-b border-slate-200">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-mono uppercase tracking-wider">Account {index + 1}</span>
+          <span className="text-sm font-semibold text-cb-navy">Account {index + 1}</span>
           <div className="w-px h-4 bg-slate-200" />
           <TextInput
             value={account.accountNumber}
@@ -517,19 +517,19 @@ function AccountBlock({
             type="button"
             onClick={() => setRange(effectiveRange - 1)}
             disabled={effectiveRange <= 1}
-            className="w-6 h-6 rounded bg-slate-50 border border-slate-200 text-slate-700 hover:border-emerald-500/60 hover:text-emerald-500 disabled:opacity-30 disabled:cursor-not-allowed text-sm leading-none font-bold transition-colors"
+            className="w-6 h-6 rounded bg-slate-50 border border-slate-200 text-slate-700 hover:border-slate-300 hover:text-cb-navy disabled:opacity-30 disabled:cursor-not-allowed text-sm leading-none font-semibold transition-colors"
             title="Remove one month from this account"
           >
             −
           </button>
-          <span className="text-[10px] text-slate-500 font-mono uppercase tracking-wider min-w-[3.5rem] text-center">
-            {effectiveRange} Mo
+          <span className="text-xs text-slate-500 tabular-nums min-w-[3.5rem] text-center">
+            {effectiveRange} mo
           </span>
           <button
             type="button"
             onClick={() => setRange(effectiveRange + 1)}
             disabled={effectiveRange >= 12}
-            className="w-6 h-6 rounded bg-slate-50 border border-slate-200 text-slate-700 hover:border-emerald-500/60 hover:text-emerald-500 disabled:opacity-30 disabled:cursor-not-allowed text-sm leading-none font-bold transition-colors"
+            className="w-6 h-6 rounded bg-slate-50 border border-slate-200 text-slate-700 hover:border-slate-300 hover:text-cb-navy disabled:opacity-30 disabled:cursor-not-allowed text-sm leading-none font-semibold transition-colors"
             title="Add one month to this account"
           >
             +
@@ -538,27 +538,27 @@ function AccountBlock({
             <button
               type="button"
               onClick={() => onChange({ ...account, monthRange: undefined })}
-              className="ml-1 text-[9px] text-slate-400 hover:text-slate-500 font-mono uppercase tracking-wider transition-colors"
+              className="ml-1 text-xs text-slate-500 hover:text-cb-navy hover:underline transition-colors"
               title="Use the global range"
             >
-              reset
+              Reset
             </button>
           )}
         </div>
         <div className="flex-1" />
         {/* Summary stats */}
         <div className="hidden lg:flex items-center gap-6">
-          <StatCell label="Avg Deposits" value={formatMoney(avgDeposits)} />
-          <StatCell label="Avg Daily Bal" value={formatMoney(avgBalance)} />
+          <StatCell label="Avg deposits" value={formatMoney(avgDeposits)} />
+          <StatCell label="Avg daily bal" value={formatMoney(avgBalance)} />
           {/* formatMoney renders NaN/0 as "—" and negatives as "-$…" — overdrawn
               balances must be visible, not silently hidden. */}
-          <StatCell label="Total Neg Days" value={sumNegDays.toString()} />
-          <StatCell label="Months Filled" value={`${filledMonths.length}/12`} />
+          <StatCell label="Total neg days" value={sumNegDays.toString()} />
+          <StatCell label="Months filled" value={`${filledMonths.length}/12`} />
         </div>
         {canRemove && (
           <button
             onClick={onRemove}
-            className="ml-2 text-slate-500 hover:text-rose-600 transition-colors text-xs font-mono border border-slate-200 hover:border-rose-500/40 rounded px-2 py-1"
+            className="ml-2 text-slate-600 hover:text-red-600 transition-colors text-xs font-medium border border-slate-200 hover:border-red-200 bg-white rounded-lg px-2 py-1"
           >
             Remove
           </button>
@@ -578,8 +578,8 @@ function AccountBlock({
                   {MONTHS[mi].slice(0, 3)}
                 </th>
               ))}
-              <th className="text-center px-3 py-2 text-emerald-600 font-semibold min-w-[110px] bg-slate-50">
-                Avg / Total
+              <th className="text-center px-3 py-2 text-cb-navy font-semibold min-w-[110px] bg-slate-50">
+                Avg / total
               </th>
             </tr>
           </thead>
@@ -595,7 +595,7 @@ function AccountBlock({
               return (
                 <tr
                   key={row.key}
-                  className={`border-b border-slate-100 ${ri % 2 === 0 ? "bg-white" : "bg-slate-100"} hover:bg-slate-100/30 transition-colors`}
+                  className={`border-b border-slate-100 ${ri % 2 === 0 ? "bg-white" : "bg-slate-50"} hover:bg-slate-50 transition-colors`}
                 >
                   <td className="px-4 py-1.5 text-slate-700 font-medium sticky left-0 z-10 whitespace-nowrap"
                     style={{ background: ri % 2 === 0 ? "#ffffff" : "#f8fafc" }}>
@@ -613,7 +613,7 @@ function AccountBlock({
                       </td>
                     );
                   })}
-                  <td className="px-3 py-1 text-center bg-slate-50 font-mono font-semibold text-emerald-500">
+                  <td className="px-3 py-1 text-center bg-slate-50 tabular-nums font-semibold text-cb-navy">
                     {row.isMoney
                       ? formatMoney(avg)
                       : !Number.isFinite(avg) ? "—"
@@ -627,10 +627,10 @@ function AccountBlock({
       </div>
 
       {/* Notes */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border-t border-slate-100 bg-slate-100">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border-t border-slate-100 bg-slate-50">
         {account.notes.map((note, ni) => (
           <div key={ni}>
-            <label className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Note {ni + 1}</label>
+            <label className="text-xs text-slate-500 block mb-1">Note {ni + 1}</label>
             <TextInput
               value={note}
               onChange={(v) => {
@@ -675,13 +675,13 @@ function OpenPositions({
   return (
     <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
       <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between flex-wrap gap-3">
-        <span className="text-xs font-bold tracking-[0.15em] uppercase text-slate-500">Open Positions</span>
+        <span className="text-sm font-semibold text-cb-navy">Open positions</span>
         <div className="flex items-center gap-6 flex-wrap">
-          <StatCell label="Current Monthly Remit" value={formatMoney(totalRemit)} />
-          <StatCell label="Used Remit %" value={formatPct(usedRemitPct)} />
+          <StatCell label="Current monthly remit" value={formatMoney(totalRemit)} />
+          <StatCell label="Used remit %" value={formatPct(usedRemitPct)} />
           <div className="flex flex-col items-end gap-0.5">
-            <span className="text-[10px] text-slate-500 uppercase tracking-wider">Available Remit (20%)</span>
-            <span className={`text-sm font-mono font-semibold ${availableRemit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+            <span className="text-xs text-slate-500">Available remit (20%)</span>
+            <span className={`text-sm tabular-nums font-semibold ${availableRemit >= 0 ? "text-cb-emerald700" : "text-red-600"}`}>
               {formatMoney(availableRemit)}
             </span>
           </div>
@@ -692,7 +692,7 @@ function OpenPositions({
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-200">
-              {["Funder / Lender", "Loan Type", "Payment Type", "Amount", "Balance", "Term", "Remit % (derived)", "Monthly Remit", "Actions"].map((h) => (
+              {["Funder / lender", "Loan type", "Payment type", "Amount", "Balance", "Term", "Remit % (derived)", "Monthly remit", "Actions"].map((h) => (
                 <th key={h} className="text-left px-3 py-2 text-slate-500 font-medium whitespace-nowrap">
                   {h}
                 </th>
@@ -707,12 +707,12 @@ function OpenPositions({
                 : null;
               const qualityColor =
                 metrics.dataQualityFlag === "impossible"
-                  ? "text-rose-600"
+                  ? "text-red-600"
                   : metrics.dataQualityFlag === "high"
-                    ? "text-orange-500"
-                    : "text-emerald-600";
+                    ? "text-amber-600"
+                    : "text-cb-emerald700";
               return (
-              <tr key={i} className="border-b border-slate-100 hover:bg-slate-100/20">
+              <tr key={i} className="border-b border-slate-100 hover:bg-slate-50">
                 <td className="px-2 py-1.5">
                   <TextInput value={pos.funderLender} onChange={(v) => updatePosition(i, "funderLender", v)} placeholder="Funder name..." />
                 </td>
@@ -720,7 +720,7 @@ function OpenPositions({
                   <select
                     value={pos.loanType}
                     onChange={(e) => updatePosition(i, "loanType", e.target.value)}
-                    className="w-full bg-transparent border-none outline-none text-xs text-slate-900 font-mono focus:ring-0 cursor-pointer"
+                    className="w-full bg-transparent border-none outline-none text-xs text-slate-900 focus:ring-0 cursor-pointer"
                   >
                     <option value="" className="bg-white">—</option>
                     {pos.loanType && !LOAN_TYPES.includes(pos.loanType) && (
@@ -737,7 +737,7 @@ function OpenPositions({
                   <select
                     value={pos.frequency}
                     onChange={(e) => updatePosition(i, "frequency", e.target.value)}
-                    className="w-full bg-transparent border-none outline-none text-xs text-slate-900 font-mono focus:ring-0 cursor-pointer"
+                    className="w-full bg-transparent border-none outline-none text-xs text-slate-900 focus:ring-0 cursor-pointer"
                   >
                     <option value="" className="bg-white">—</option>
                     {pos.frequency && !PAYMENT_FREQUENCIES.includes(pos.frequency) && (
@@ -760,20 +760,20 @@ function OpenPositions({
                   <TextInput value={pos.term} onChange={(v) => updatePosition(i, "term", v)} placeholder="Term..." />
                 </td>
                 <td className="px-2 py-1.5 w-24">
-                  <div className={`text-sm font-mono font-semibold ${derivedPctLabel ? qualityColor : "text-slate-400"}`}>
+                  <div className={`text-sm tabular-nums font-semibold ${derivedPctLabel ? qualityColor : "text-slate-400"}`}>
                     {derivedPctLabel ?? "—"}
                   </div>
                   {metrics.dataQualityFlag === "high" && (
-                    <div className="text-[9px] font-mono text-orange-500 mt-0.5 opacity-80">review</div>
+                    <div className="text-[11px] text-amber-600 mt-0.5">Review</div>
                   )}
                   {metrics.dataQualityFlag === "impossible" && (
-                    <div className="text-[9px] font-mono text-rose-600 mt-0.5 opacity-80">review inputs</div>
+                    <div className="text-[11px] text-red-600 mt-0.5">Review inputs</div>
                   )}
                 </td>
                 <td className="px-2 py-1.5 w-28">
-                  <div className={`text-sm font-mono font-semibold ${
-                    metrics.dataQualityFlag === "impossible" ? "text-rose-600" :
-                    metrics.dataQualityFlag === "high" ? "text-orange-500" :
+                  <div className={`text-sm tabular-nums font-semibold ${
+                    metrics.dataQualityFlag === "impossible" ? "text-red-600" :
+                    metrics.dataQualityFlag === "high" ? "text-amber-600" :
                     Number.isFinite(metrics.monthlyRemit) ? "text-slate-900" : "text-slate-400"
                   }`}>
                     {Number.isFinite(metrics.monthlyRemit) ? formatMoney(metrics.monthlyRemit) : "—"}
@@ -782,7 +782,7 @@ function OpenPositions({
                 <td className="px-2 py-1.5">
                   <button
                     onClick={() => onChange(positions.filter((_, pi) => pi !== i))}
-                    className="text-rose-600 hover:text-rose-500 text-[10px] font-mono border border-rose-500/30 hover:border-rose-500/60 rounded px-2 py-0.5 transition-colors"
+                    className="text-slate-500 hover:text-red-600 text-xs border border-slate-200 hover:border-red-200 bg-white rounded-lg px-2 py-0.5 transition-colors"
                   >
                     ×
                   </button>
@@ -797,9 +797,9 @@ function OpenPositions({
       <div className="px-4 py-2 border-t border-slate-100">
         <button
           onClick={() => onChange([...positions, emptyPosition()])}
-          className="text-xs text-emerald-500 hover:text-emerald-400 font-mono border border-emerald-500/30 hover:border-emerald-500/60 rounded px-3 py-1 transition-colors"
+          className="text-xs font-medium text-slate-700 hover:text-cb-navy border border-slate-200 hover:border-slate-300 bg-white rounded-lg px-3 py-1 transition-colors"
         >
-          + Add Position
+          + Add position
         </button>
       </div>
     </div>
@@ -1825,8 +1825,8 @@ export default function BankAnalysis() {
 
 
   const TABS = [
-    { id: "analysis" as const, label: "Bank Analysis" },
-    { id: "positions" as const, label: "Open Positions" },
+    { id: "analysis" as const, label: "Bank analysis" },
+    { id: "positions" as const, label: "Open positions" },
   ];
 
   return (
@@ -1835,24 +1835,24 @@ export default function BankAnalysis() {
       <div className="border-b border-slate-200 bg-white">
         <div className="max-w-[1600px] mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
-            <span className="text-sm font-bold tracking-[0.1em] uppercase text-slate-900">
+            <div className="w-1.5 h-1.5 rounded-full bg-cb-mint" />
+            <span className="text-sm font-semibold text-cb-navy">
               Credit Banc
             </span>
             <span className="text-slate-400 text-sm">/</span>
-            <span className="text-sm text-slate-500">Bank Analysis</span>
+            <span className="text-sm text-slate-500">Bank analysis</span>
           </div>
           <div className="flex items-center gap-4">
             <div className="hidden sm:flex items-center gap-4">
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider">Avg Revenue</span>
-                <span className="text-sm font-mono font-bold text-emerald-600 ml-1">{formatMoney(avgRevenue)}</span>
+              <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-cb-mint" />
+                <span className="text-xs text-slate-500">Avg revenue</span>
+                <span className="text-sm tabular-nums font-semibold text-cb-navy ml-1">{formatMoney(avgRevenue)}</span>
               </div>
-              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider">Avg Daily Bal</span>
-                <span className="text-sm font-mono font-bold text-emerald-600 ml-1">{formatMoney(avgDailyBalanceAcrossAccounts)}</span>
+              <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-1.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-cb-mint" />
+                <span className="text-xs text-slate-500">Avg daily bal</span>
+                <span className="text-sm tabular-nums font-semibold text-cb-navy ml-1">{formatMoney(avgDailyBalanceAcrossAccounts)}</span>
               </div>
             </div>
             {/* Moved Save Analysis to the bottom */}
@@ -1868,10 +1868,10 @@ export default function BankAnalysis() {
         {/* ── Client Selection ── */}
         <div className="rounded-xl border border-slate-200 bg-white p-4 mb-6">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-emerald-600">Load Client Data</span>
+            <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+            <span className="text-sm font-semibold text-cb-navy">Load client data</span>
             {loadedClientName && (
-              <span className="ml-auto text-[10px] text-emerald-600 font-mono">✓ Loaded: {loadedClientName}</span>
+              <span className="ml-auto text-xs text-cb-emerald700">Loaded: {loadedClientName}</span>
             )}
           </div>
           <div className="flex gap-2">
@@ -1902,7 +1902,7 @@ export default function BankAnalysis() {
                 role="combobox"
                 aria-expanded={isClientDropdownOpen}
                 aria-autocomplete="list"
-                className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 pl-8 pr-7 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition-colors"
+                className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 pl-8 pr-7 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-cb-navy transition-colors"
               />
               {clientSearch && (
                 <button
@@ -1922,9 +1922,9 @@ export default function BankAnalysis() {
               )}
 
               {isClientDropdownOpen && (
-                <div className="absolute z-30 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-xl">
+                <div className="absolute z-30 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-md">
                   {visibleClients.length === 0 ? (
-                    <div className="px-3 py-3 text-xs text-slate-400 font-mono">
+                    <div className="px-3 py-3 text-xs text-slate-500">
                       {clientList.length === 0 ? "Loading clients…" : "No matches"}
                     </div>
                   ) : (
@@ -1944,20 +1944,20 @@ export default function BankAnalysis() {
                             }}
                             onMouseEnter={() => setClientHighlight(idx)}
                             className={`flex w-full flex-col items-start gap-0.5 px-3 py-2 text-left transition-colors ${
-                              isHi ? "bg-emerald-50" : "hover:bg-slate-50"
-                            } ${isSel ? "border-l-2 border-emerald-500" : "border-l-2 border-transparent"}`}
+                              isHi ? "bg-slate-50" : "hover:bg-slate-50"
+                            } ${isSel ? "border-l-2 border-transparent bg-slate-100" : "border-l-2 border-transparent"}`}
                           >
-                            <span className="text-sm font-medium text-slate-800 truncate w-full">
+                            <span className="text-sm font-medium text-cb-navy truncate w-full">
                               {c.company_name || "(No company)"}
                             </span>
-                            <span className="text-[11px] text-slate-500 font-mono truncate w-full">
+                            <span className="text-xs text-slate-500 truncate w-full">
                               {[c.client_name, c.client_phone].filter(Boolean).join(" · ")}
                             </span>
                           </button>
                         );
                       })}
                       {filteredClients.length > visibleClients.length && (
-                        <div className="px-3 py-2 text-[10px] text-slate-400 font-mono border-t border-slate-100">
+                        <div className="px-3 py-2 text-xs text-slate-500 border-t border-slate-100">
                           +{filteredClients.length - visibleClients.length} more — keep typing to narrow
                         </div>
                       )}
@@ -1969,9 +1969,9 @@ export default function BankAnalysis() {
             <button
               onClick={() => loadClient()}
               disabled={!selectedClientId || isLoading}
-              className="px-4 py-1.5 rounded text-xs font-bold tracking-wider uppercase bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors whitespace-nowrap"
+              className="px-4 py-1.5 rounded-lg text-sm font-medium bg-cb-navy hover:bg-cb-navy/90 disabled:opacity-40 disabled:cursor-not-allowed text-white transition-colors whitespace-nowrap"
             >
-              {isLoading ? "Loading..." : "Load →"}
+              {isLoading ? "Loading..." : "Load"}
             </button>
           </div>
         </div>
@@ -1986,8 +1986,8 @@ export default function BankAnalysis() {
         {businesses.length > 1 && (
           <div className="rounded-xl border border-slate-200 bg-white p-4 mb-6">
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-amber-600">
+              <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+              <span className="text-sm font-semibold text-cb-navy">
                 Business · {businesses.length} on file
               </span>
             </div>
@@ -2008,10 +2008,10 @@ export default function BankAnalysis() {
                     }}
                     disabled={isLoading}
                     className={
-                      "px-3 py-1.5 rounded text-xs font-mono border transition-colors disabled:opacity-40 disabled:cursor-not-allowed " +
+                      "px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors disabled:opacity-40 disabled:cursor-not-allowed " +
                       (isActive
-                        ? "bg-emerald-500 border-emerald-500 text-white"
-                        : "bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-500 hover:text-emerald-600")
+                        ? "bg-cb-navy border-cb-navy text-white"
+                        : "bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:text-cb-navy")
                     }
                     title={b.is_primary ? "Primary business" : undefined}
                   >
@@ -2025,27 +2025,27 @@ export default function BankAnalysis() {
         )}
 
         {/* Business & Financial Information */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 mb-6 shadow-xl">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 mb-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
             {/* Left Column: Business Details */}
             <div className="lg:col-span-8 space-y-6">
               <div>
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="w-1.5 h-6 bg-emerald-500 rounded-full" />
-                  <h3 className="text-xs font-bold tracking-[0.2em] uppercase text-slate-900">Business & Contact Details</h3>
+                  <div className="hidden" />
+                  <h3 className="text-sm font-semibold text-cb-navy">Business & contact details</h3>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                   {[
-                    { label: "Business DBA Name", value: businessName, onChange: setBusinessName },
-                    { label: "Owner Name", value: ownerName, onChange: setOwnerName },
-                    { label: "Phone Number", value: phone, onChange: setPhone },
-                    { label: "Owner Name 2", value: ownerName2, onChange: setOwnerName2 },
-                    { label: "Phone Number 2", value: phone2, onChange: setPhone2 },
-                    { label: "Referred By", value: referredBy, onChange: setReferredBy },
+                    { label: "Business DBA name", value: businessName, onChange: setBusinessName },
+                    { label: "Owner name", value: ownerName, onChange: setOwnerName },
+                    { label: "Phone number", value: phone, onChange: setPhone },
+                    { label: "Owner name 2", value: ownerName2, onChange: setOwnerName2 },
+                    { label: "Phone number 2", value: phone2, onChange: setPhone2 },
+                    { label: "Referred by", value: referredBy, onChange: setReferredBy },
                   ].map((f) => (
                     <div key={f.label}>
-                      <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">{f.label}</label>
+                      <label className="text-xs text-slate-500 block mb-1.5">{f.label}</label>
                       <TextInput value={f.value} onChange={f.onChange} placeholder={f.label} className="!bg-slate-50/50" />
                     </div>
                   ))}
@@ -2054,46 +2054,46 @@ export default function BankAnalysis() {
 
               <div>
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="w-1.5 h-6 bg-amber-500 rounded-full" />
-                  <h3 className="text-xs font-bold tracking-[0.2em] uppercase text-slate-900">Underwriting Profile</h3>
+                  <div className="hidden" />
+                  <h3 className="text-sm font-semibold text-cb-navy">Underwriting profile</h3>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Capital Requested</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Capital requested</label>
                     <TextInput value={questions.capitalRequested} onChange={v => updateQ("capitalRequested", v)} placeholder="$0" />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">FICO Score</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">FICO score</label>
                     <TextInput value={questions.ficoScore} onChange={v => updateQ("ficoScore", v)} placeholder="e.g. 700+" />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Business Start Date (TIB)</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Business start date (TIB)</label>
                     <TextInput value={questions.timeInBusiness} onChange={v => updateQ("timeInBusiness", v)} placeholder="Full date..." />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5"># of Owners</label>
+                    <label className="text-xs text-slate-500 block mb-1.5"># of owners</label>
                     <TextInput value={questions.numOwners} onChange={v => updateQ("numOwners", v)} placeholder="e.g. 1" />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Entity Type</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Entity type</label>
                     <TextInput value={questions.businessType} onChange={v => updateQ("businessType", v)} placeholder="LLC, Corp..." />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Industry</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Industry</label>
                     <NaicsCombobox value={industry} onChange={(val) => setIndustry(val)} placeholder="Select NAICS industry…" triggerClassName="text-sm" />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Proposed Loan Type</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Proposed loan type</label>
                     <div className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1 text-sm text-slate-900 min-h-[30px] flex items-center">
                       {clientList.find(c => c.id === selectedClientId)?.proposed_loan_type || "—"}
                     </div>
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Bankruptcy History</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Bankruptcy history</label>
                     <TextInput value={questions.bankruptcy} onChange={v => updateQ("bankruptcy", v)} placeholder="No..." />
                   </div>
                   <div>
-                    <label className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1.5">Default History</label>
+                    <label className="text-xs text-slate-500 block mb-1.5">Default history</label>
                     <TextInput value={questions.modifiedOrDefaulted} onChange={v => updateQ("modifiedOrDefaulted", v)} placeholder="None..." />
                   </div>
                 </div>
@@ -2104,43 +2104,43 @@ export default function BankAnalysis() {
             <div className="lg:col-span-4 lg:border-l lg:border-slate-200 lg:pl-6">
               <div className="sticky top-4 space-y-4">
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="w-1.5 h-6 bg-emerald-500 rounded-full" />
-                  <h3 className="text-xs font-bold tracking-[0.2em] uppercase text-slate-900">Economic Data</h3>
+                  <div className="hidden" />
+                  <h3 className="text-sm font-semibold text-cb-navy">Economic data</h3>
                 </div>
 
                 <div className="space-y-3">
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-emerald-500/30 transition-colors">
-                    <span className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1">Avg Annual Revenue (Vault)</span>
-                    <span className="text-xl font-mono font-bold text-slate-700">
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-xs text-slate-500 block mb-1">Avg annual revenue (Vault)</span>
+                    <span className="text-xl tabular-nums font-semibold text-cb-navy">
                       {activeAvgAnnualRevenue ? formatMoney(activeAvgAnnualRevenue) : "—"}
                     </span>
                   </div>
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-emerald-500/30 transition-colors">
-                    <span className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1">Avg Monthly Revenue (Analysis/Vault)</span>
-                    <span className="text-xl font-mono font-bold text-emerald-600">
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-xs text-slate-500 block mb-1">Avg monthly revenue (analysis/Vault)</span>
+                    <span className="text-xl tabular-nums font-semibold text-cb-navy">
                       {avgRevenue > 0 ? formatMoney(avgRevenue) : (activeAvgMonthlyDeposits ? formatMoney(activeAvgMonthlyDeposits) : "—")}
                     </span>
                   </div>
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-emerald-500/30 transition-colors">
-                    <span className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1">Avg Daily Balance</span>
-                    <span className="text-xl font-mono font-bold text-emerald-600">{formatMoney(avgDailyBalanceAcrossAccounts)}</span>
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-xs text-slate-500 block mb-1">Avg daily balance</span>
+                    <span className="text-xl tabular-nums font-semibold text-cb-navy">{formatMoney(avgDailyBalanceAcrossAccounts)}</span>
                   </div>
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-amber-500/30 transition-colors">
-                    <span className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1">Avg Monthly Deposits</span>
-                    <span className="text-xl font-mono font-bold text-amber-600">{avgMonthlyDepositsAcrossAccounts.toFixed(1)}</span>
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-xs text-slate-500 block mb-1">Avg monthly deposits</span>
+                    <span className="text-xl tabular-nums font-semibold text-cb-navy">{avgMonthlyDepositsAcrossAccounts.toFixed(1)}</span>
                   </div>
-                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 hover:border-rose-500/30 transition-colors">
-                    <span className="text-[9px] text-slate-500 uppercase tracking-widest block mb-1">Total Negative Days</span>
-                    <span className={`text-xl font-mono font-bold ${totalNegDaysSum > 0 ? "text-rose-600" : "text-slate-500"}`}>
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <span className="text-xs text-slate-500 block mb-1">Total negative days</span>
+                    <span className={`text-xl tabular-nums font-semibold ${totalNegDaysSum > 0 ? "text-red-600" : "text-cb-navy"}`}>
                       {totalNegDaysSum.toString()}
                     </span>
                   </div>
                 </div>
 
                 <div className="pt-2">
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 uppercase tracking-widest mb-1 px-1">
-                    <span>State (Override)</span>
-                    <span className="font-mono text-slate-700">{state || "N/A"}</span>
+                  <div className="flex items-center justify-between text-xs text-slate-500 mb-1 px-1">
+                    <span>State (override)</span>
+                    <span className="font-medium text-slate-700">{state || "N/A"}</span>
                   </div>
                 </div>
               </div>
@@ -2154,8 +2154,8 @@ export default function BankAnalysis() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 text-xs font-medium tracking-wider uppercase transition-all border-b-2 -mb-px ${activeTab === tab.id
-                ? "text-emerald-500 border-emerald-500"
+              className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${activeTab === tab.id
+                ? "text-cb-navy border-cb-navy"
                 : "text-slate-500 border-transparent hover:text-slate-700"
                 }`}
             >
@@ -2169,7 +2169,7 @@ export default function BankAnalysis() {
           <div>
             {/* Month range selector */}
             <div className="flex items-center gap-2 mb-4">
-              <span className="text-[10px] text-slate-500 uppercase tracking-wider font-mono">Range:</span>
+              <span className="text-xs text-slate-500">Range</span>
               {([3, 4, 6, 12] as const).map(n => (
                 <button
                   key={n}
@@ -2179,15 +2179,15 @@ export default function BankAnalysis() {
                     setMonthRange(n);
                     setAccounts((prev) => prev.map((a) => ({ ...a, monthRange: undefined })));
                   }}
-                  className={`px-3 py-1 rounded text-xs font-mono font-bold tracking-wider transition-all ${monthRange === n
-                    ? "bg-emerald-500 text-white shadow-[0_0_8px_rgba(16,185,129,0.4)]"
-                    : "bg-slate-50 text-slate-500 border border-slate-200 hover:border-emerald-500/40 hover:text-slate-700"
+                  className={`px-3 py-1 rounded-lg text-xs font-medium tabular-nums transition-colors ${monthRange === n
+                    ? "bg-cb-navy text-white border border-cb-navy"
+                    : "bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-cb-navy"
                     }`}
                 >
-                  {n} Mo
+                  {n} mo
                 </button>
               ))}
-              <span className="text-[10px] text-slate-400 font-mono ml-1">
+              <span className="text-xs text-slate-500 ml-1">
                 {MONTHS[activeMonthIndices[0]].slice(0, 3)} → {MONTHS[activeMonthIndices[activeMonthIndices.length - 1]].slice(0, 3)}
               </span>
             </div>
@@ -2206,9 +2206,9 @@ export default function BankAnalysis() {
             ))}
             <button
               onClick={() => setAccounts([...accounts, emptyAccount()])}
-              className="w-full rounded-xl border border-dashed border-slate-200 hover:border-emerald-500/50 py-3 text-xs text-slate-500 hover:text-emerald-500 transition-all font-mono tracking-wider uppercase"
+              className="w-full rounded-xl border border-dashed border-slate-200 bg-white hover:border-slate-300 py-3 text-sm font-medium text-slate-600 hover:text-cb-navy transition-colors"
             >
-              + Add Bank Account
+              + Add bank account
             </button>
           </div>
         )}
@@ -2229,7 +2229,7 @@ export default function BankAnalysis() {
                 ? "Post the summary + PDF into this deal's Slack channel"
                 : "Load a client first"
             }
-            className="flex items-center justify-center gap-3 px-8 py-4 font-bold text-slate-900 bg-slate-200 hover:bg-slate-300 border border-slate-300/40 rounded-2xl text-xs uppercase tracking-[0.2em] shadow-2xl shadow-black/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100 group"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
           >
             {isSendingSlack ? (
               <>
@@ -2247,11 +2247,11 @@ export default function BankAnalysis() {
           <button
             onClick={openExportDialog}
             disabled={isExporting}
-            className="flex items-center justify-center gap-3 px-8 py-4 font-bold text-slate-900 bg-slate-200 hover:bg-slate-300 border border-slate-300/40 rounded-2xl text-xs uppercase tracking-[0.2em] shadow-2xl shadow-black/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100 group"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
           >
             {isExporting ? (
               <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
                 <span>Building PDF...</span>
               </>
             ) : (
@@ -2266,17 +2266,17 @@ export default function BankAnalysis() {
             onClick={saveAnalysis}
             disabled={isSaving || !selectedClientId}
             title="Each save appends a new snapshot to the history — prior runs stay browsable in the panel on the right."
-            className="flex items-center justify-center gap-3 px-10 py-4 font-bold text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-600/50 rounded-2xl text-xs uppercase tracking-[0.2em] shadow-2xl shadow-emerald-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100 group"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-cb-navy bg-cb-navy text-sm font-medium text-white hover:bg-cb-navy/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
           >
             {isSaving ? (
               <>
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>Saving Analysis...</span>
+                <span>Saving analysis...</span>
               </>
             ) : (
               <>
-                <span>Save Analysis</span>
-                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
+                <span>Save analysis</span>
+                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
               </>
             )}
           </button>
@@ -2293,11 +2293,11 @@ export default function BankAnalysis() {
             onClick={() => setShowExportDialog(false)}
           >
             <div
-              className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200"
+              className="w-full max-w-md rounded-xl bg-white shadow-lg border border-slate-200"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-6 pt-5 pb-4 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Export PDF — Select Periods</h3>
+                <h3 className="text-base font-semibold text-cb-navy">Export PDF — select periods</h3>
                 <p className="mt-1 text-xs text-slate-500">
                   {availableMonths > 0
                     ? `This file has data for up to ${availableMonths} month${availableMonths === 1 ? "" : "s"}. Pick the lookback windows to include — each becomes its own page with all bank accounts.`
@@ -2320,16 +2320,16 @@ export default function BankAnalysis() {
                           prev.includes(n) ? prev.filter((p) => p !== n) : [...prev, n],
                         )
                       }
-                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-mono font-bold tracking-wider transition-all ${
+                      className={`flex items-center justify-between rounded-lg border px-4 py-3 text-sm font-medium tabular-nums transition-colors ${
                         !enabled
                           ? "border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed"
                           : checked
-                            ? "border-emerald-500 bg-emerald-500 text-white shadow-[0_0_8px_rgba(16,185,129,0.4)]"
-                            : "border-slate-200 bg-white text-slate-600 hover:border-emerald-500/50"
+                            ? "border-cb-navy bg-cb-navy text-white"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                       }`}
                       title={enabled ? "" : `Needs ${n} months of data`}
                     >
-                      <span>{n} Months</span>
+                      <span>{n} months</span>
                       {checked && enabled && (
                         <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
                       )}
@@ -2342,7 +2342,7 @@ export default function BankAnalysis() {
                 <button
                   type="button"
                   onClick={() => setShowExportDialog(false)}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all"
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
@@ -2350,7 +2350,7 @@ export default function BankAnalysis() {
                   type="button"
                   disabled={exportPeriods.length === 0}
                   onClick={() => exportToPDF(exportPeriods)}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 transition-all"
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-cb-navy hover:bg-cb-navy/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Export {exportPeriods.length > 0 ? `(${exportPeriods.length})` : ""}
                 </button>
@@ -2372,11 +2372,11 @@ export default function BankAnalysis() {
             onClick={() => setShowSlackDialog(false)}
           >
             <div
-              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200"
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-lg border border-slate-200"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="px-6 pt-5 pb-4 border-b border-slate-100">
-                <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Send to Slack</h3>
+                <h3 className="text-base font-semibold text-cb-navy">Send to Slack</h3>
                 <p className="mt-1 text-xs text-slate-500">
                   Posts this summary and the bank analysis PDF to the deal&apos;s Slack channel.
                   The channel must already exist — create it from the underwriting client page.
@@ -2386,7 +2386,7 @@ export default function BankAnalysis() {
               <div className="px-6 py-5 space-y-5">
                 {/* Summary window — single select; drives the numbers quoted. */}
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Summary window
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -2399,16 +2399,16 @@ export default function BankAnalysis() {
                           type="button"
                           disabled={!enabled}
                           onClick={() => setSlackRange(n)}
-                          className={`rounded-xl border px-3 py-2.5 text-xs font-mono font-bold tracking-wider transition-all ${
+                          className={`rounded-lg border px-3 py-2.5 text-xs font-medium tabular-nums transition-colors ${
                             !enabled
                               ? "border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed"
                               : checked
-                                ? "border-emerald-500 bg-emerald-500 text-white shadow-[0_0_8px_rgba(16,185,129,0.4)]"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-emerald-500/50"
+                                ? "border-cb-navy bg-cb-navy text-white"
+                                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                           }`}
                           title={enabled ? "" : `Needs ${n} months of data`}
                         >
-                          {n} Mo
+                          {n} mo
                         </button>
                       );
                     })}
@@ -2417,7 +2417,7 @@ export default function BankAnalysis() {
 
                 {/* Attached PDF windows — multi select, independent of the above. */}
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Attached PDF — periods
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -2434,16 +2434,16 @@ export default function BankAnalysis() {
                               prev.includes(n) ? prev.filter((p) => p !== n) : [...prev, n],
                             )
                           }
-                          className={`rounded-xl border px-3 py-2.5 text-xs font-mono font-bold tracking-wider transition-all ${
+                          className={`rounded-lg border px-3 py-2.5 text-xs font-medium tabular-nums transition-colors ${
                             !enabled
                               ? "border-slate-100 bg-slate-50 text-slate-300 cursor-not-allowed"
                               : checked
-                                ? "border-slate-800 bg-slate-800 text-white"
-                                : "border-slate-200 bg-white text-slate-600 hover:border-slate-400"
+                                ? "border-cb-navy bg-cb-navy text-white"
+                                : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                           }`}
                           title={enabled ? "" : `Needs ${n} months of data`}
                         >
-                          {n} Mo
+                          {n} mo
                         </button>
                       );
                     })}
@@ -2452,21 +2452,21 @@ export default function BankAnalysis() {
 
                 {/* Caveat line — seeded from the account NOTE fields, editable. */}
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-                    Caveat note <span className="normal-case tracking-normal font-normal text-slate-400">(italic line under the figures — leave blank to omit)</span>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
+                    Caveat note <span className="font-normal text-slate-500">(italic line under the figures — leave blank to omit)</span>
                   </label>
                   <textarea
                     value={slackNote}
                     onChange={(e) => setSlackNote(e.target.value)}
                     rows={2}
                     placeholder="e.g. July bank statement required for accurate input, July's based on MTD"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500/30 resize-none"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-700 focus:border-cb-navy focus:outline-none focus:ring-1 focus:ring-cb-navy/20 resize-none"
                   />
                 </div>
 
                 {/* Live preview of the exact message body. */}
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  <label className="block text-sm font-medium text-slate-700 mb-2">
                     Message preview
                   </label>
                   <pre className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs text-slate-700 font-mono leading-relaxed max-h-60 overflow-y-auto">
@@ -2479,7 +2479,7 @@ export default function BankAnalysis() {
                 <button
                   type="button"
                   onClick={() => setShowSlackDialog(false)}
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition-all"
+                  className="px-4 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   Cancel
                 </button>
@@ -2487,7 +2487,7 @@ export default function BankAnalysis() {
                   type="button"
                   disabled={slackPdfPeriods.length === 0}
                   onClick={sendToSlack}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 transition-all"
+                  className="px-4 py-2 rounded-lg text-sm font-medium text-white bg-cb-navy hover:bg-cb-navy/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Send to Slack
                 </button>
@@ -2505,14 +2505,14 @@ export default function BankAnalysis() {
             workspace, and delete throwaway versions. Auto-hides until a
             client is loaded — empty panel adds noise. */}
         {selectedClientId && (
-          <aside className={`flex-shrink-0 transition-all ${isHistoryOpen ? "w-72" : "w-10"}`}>
+          <aside className={`flex-shrink-0 transition-colors ${isHistoryOpen ? "w-72" : "w-10"}`}>
             <div className="sticky top-6 rounded-xl border border-slate-200 bg-white overflow-hidden">
               <div className="flex items-center justify-between px-3 py-2.5 border-b border-slate-200 bg-slate-50">
                 {isHistoryOpen ? (
                   <>
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-emerald-600 truncate">
+                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                      <span className="text-sm font-semibold text-cb-navy truncate">
                         History · {history.length}
                       </span>
                     </div>
@@ -2520,7 +2520,7 @@ export default function BankAnalysis() {
                       type="button"
                       onClick={() => setIsHistoryOpen(false)}
                       title="Collapse history panel"
-                      className="text-slate-500 hover:text-slate-700 text-xs px-1 leading-none transition-colors"
+                      className="text-slate-500 hover:text-cb-navy text-sm px-1 leading-none transition-colors"
                     >
                       ›
                     </button>
@@ -2530,7 +2530,7 @@ export default function BankAnalysis() {
                     type="button"
                     onClick={() => setIsHistoryOpen(true)}
                     title="Expand history panel"
-                    className="w-full text-center text-[10px] font-bold tracking-widest uppercase text-emerald-600 hover:text-emerald-500 transition-colors"
+                    className="w-full text-center text-sm text-slate-500 hover:text-cb-navy transition-colors"
                   >
                     ‹
                   </button>
@@ -2540,8 +2540,8 @@ export default function BankAnalysis() {
               {isHistoryOpen && (
                 <div className="max-h-[calc(100vh-200px)] overflow-y-auto p-2 space-y-1.5">
                   {history.length === 0 ? (
-                    <p className="text-[10px] text-slate-400 font-mono uppercase tracking-wider text-center py-6">
-                      No snapshots yet.<br />Click <span className="text-emerald-600">Save</span> to create one.
+                    <p className="text-xs text-slate-500 text-center py-6">
+                      No snapshots yet<br />Click <span className="font-medium text-cb-navy">Save analysis</span> to create one
                     </p>
                   ) : (
                     history.map((snap, i) => {
@@ -2552,25 +2552,25 @@ export default function BankAnalysis() {
                       return (
                         <div
                           key={snap.id}
-                          className={`group rounded-lg border px-2.5 py-2 cursor-pointer transition-all ${
+                          className={`group rounded-lg border px-2.5 py-2 cursor-pointer transition-colors ${
                             isCurrent
-                              ? "bg-emerald-500/10 border-emerald-500/40 shadow-[0_0_0_1px_rgba(16,185,129,0.3)]"
-                              : "bg-slate-50 border-slate-200 hover:border-emerald-500/40 hover:bg-slate-50"
+                              ? "bg-slate-50 border-cb-navy"
+                              : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50"
                           }`}
                           onClick={() => loadSnapshot(snap.id)}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className={`text-[10px] font-mono font-bold tracking-wider ${isCurrent ? "text-emerald-500" : "text-slate-700"}`}>
+                            <span className={`text-xs font-medium tabular-nums ${isCurrent ? "text-cb-navy" : "text-slate-700"}`}>
                               {dateStr} · {timeStr}
                             </span>
-                            <span className={`text-[9px] font-mono ${isCurrent ? "text-emerald-500" : "text-slate-400"}`}>
+                            <span className={`text-[11px] tabular-nums ${isCurrent ? "text-cb-navy" : "text-slate-500"}`}>
                               v{history.length - i}
                             </span>
                           </div>
-                          <div className="mt-1 text-[10px] font-mono text-slate-500 truncate">
+                          <div className="mt-1 text-xs text-slate-500 truncate">
                             {snap.business_name || "—"}
                           </div>
-                          <div className="mt-1 flex items-center gap-2 text-[9px] font-mono text-slate-400">
+                          <div className="mt-1 flex items-center gap-2 text-[11px] tabular-nums text-slate-500">
                             <span>Rev {formatMoney(Number(snap.avg_revenue) || 0)}</span>
                             <span>·</span>
                             <span>{snap.num_open_positions ?? 0} pos</span>
@@ -2584,9 +2584,9 @@ export default function BankAnalysis() {
                               deleteSnapshot(snap.id);
                             }}
                             title="Delete snapshot"
-                            className="opacity-0 group-hover:opacity-100 mt-1 text-[9px] font-mono uppercase tracking-wider text-slate-400 hover:text-rose-600 transition-all"
+                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 mt-1 text-[11px] text-slate-500 hover:text-red-600 transition-colors"
                           >
-                            delete
+                            Delete
                           </button>
                         </div>
                       );

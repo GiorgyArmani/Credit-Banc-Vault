@@ -41,26 +41,6 @@ type LenderDecision = "approved" | "rejected" | null;
 // "decisions" map below now only stores 'approved' | null — rejected is gone.
 
 
-// Specialty pills sit on white surfaces now — use light tints with deeper
-// text + matching border. Keeps the per-specialty color coding analysts
-// rely on without losing legibility against the new light backdrop.
-const SPECIALTY_COLORS: Record<string, string> = {
-  MCA: "bg-blue-50 text-blue-700 border-blue-200",
-  SBA: "bg-green-50 text-green-700 border-green-200",
-  LOC: "bg-purple-50 text-purple-700 border-purple-200",
-  Equipment: "bg-yellow-50 text-yellow-700 border-yellow-200",
-  Amortizing: "bg-sky-50 text-sky-700 border-sky-200",
-  "Term Loan": "bg-orange-50 text-orange-700 border-orange-200",
-  "Real Estate": "bg-cyan-50 text-cyan-700 border-cyan-200",
-  Trucking: "bg-red-50 text-red-700 border-red-200",
-  "Invoice Factoring": "bg-pink-50 text-pink-700 border-pink-200",
-  Consolidation: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  "Reverse consolidation": "bg-teal-50 text-teal-700 border-teal-200",
-  "Contract Financing": "bg-amber-50 text-amber-700 border-amber-200",
-  Acquisition: "bg-violet-50 text-violet-700 border-violet-200",
-  General: "bg-slate-50 text-slate-700 border-slate-200",
-};
-
 // ─── Specialty normalization ──────────────────────────────────────────────────
 // Lender rows carry free-text specialties that drift ("SBA" vs "SBA Loan",
 // "LOC" vs "Line of Credit"). We collapse them to a stable key so the program
@@ -715,15 +695,12 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
   const dataEntered = deal.fico || deal.tibMonths || deal.avgRevenue || filterState || filterIndustry;
 
   return (
-    <div
-      className="min-h-screen text-slate-900 space-y-4 p-4"
-      style={{ background: "#f8fafc", fontFamily: "'IBM Plex Mono', monospace" }}
-    >
+    <div className="min-h-screen bg-slate-50 text-slate-700 space-y-4 p-4">
       {/* Header */}
-      <div className="rounded-xl border border-slate-200 p-4" style={{ background: "#ffffff" }}>
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
         <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-widest">Lender Match</div>
+            <div className="text-base font-semibold text-cb-navy">Lender match</div>
             <div className="flex items-center gap-3 mt-2">
               <div ref={clientSearchRef} className="relative flex-1 min-w-[280px]">
                 <div className="relative">
@@ -749,7 +726,7 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
                       setClientDropdownOpen(true);
                       setClientSearch("");
                     }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded pl-8 pr-7 py-1.5 text-sm font-mono text-slate-900 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-7 py-1.5 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
                   />
                   {selectedClientId && (
                     <button
@@ -763,20 +740,20 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
                   )}
                 </div>
                 {clientDropdownOpen && (
-                  <div className="absolute z-20 mt-1 w-full max-h-72 overflow-y-auto rounded-md border border-slate-200 bg-white shadow-lg">
+                  <div className="absolute z-20 mt-1 w-full max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-sm">
                     {filteredOptions.length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-slate-400 font-mono">No matching client found.</div>
+                      <div className="px-3 py-2 text-xs text-slate-500">No matching client found</div>
                     ) : (
                       filteredOptions.map((o) => (
                         <button
                           key={`${o.client.id}:${o.businessId}`}
                           type="button"
                           onClick={() => selectClient(o.client.id, o.businessId)}
-                          className={`w-full text-left px-3 py-2 text-sm font-mono hover:bg-emerald-50 ${
-                            o === selectedOption ? "bg-emerald-50 text-emerald-700" : "text-slate-900"
+                          className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-50 ${
+                            o === selectedOption ? "bg-slate-50 text-cb-navy" : "text-slate-700"
                           }`}
                         >
-                          <span className="font-semibold">{o.companyName}</span>
+                          <span className="font-medium">{o.companyName}</span>
                           <span className="text-slate-500"> ({o.client.client_name})</span>
                         </button>
                       ))
@@ -784,22 +761,22 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
                   </div>
                 )}
               </div>
-              {isLoadingClient && <span className="text-xs text-blue-400 animate-pulse">Loading...</span>}
+              {isLoadingClient && <span className="text-xs text-slate-500">Loading…</span>}
             </div>
           </div>
           {dataEntered && (
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-5">
               <div className="flex flex-col items-end">
-                <span className="text-xs text-gray-500 uppercase tracking-wider">Eligible</span>
-                <span className="text-lg font-mono font-bold text-green-400">{passedCount}</span>
+                <span className="text-xs text-slate-500">Eligible</span>
+                <span className="text-lg font-semibold tabular-nums text-cb-navy">{passedCount}</span>
               </div>
               <div className="flex flex-col items-end">
-                <span className="text-xs text-gray-500 uppercase tracking-wider">Disqualified</span>
-                <span className="text-lg font-mono font-bold text-red-400">{disqualifiedCount}</span>
+                <span className="text-xs text-slate-500">Disqualified</span>
+                <span className="text-lg font-semibold tabular-nums text-cb-navy">{disqualifiedCount}</span>
               </div>
               <div className="flex flex-col items-end">
-                <span className="text-xs text-gray-500 uppercase tracking-wider">Recommended</span>
-                <span className="text-lg font-mono font-bold text-emerald-400">{recommendedCount}</span>
+                <span className="text-xs text-slate-500">Recommended</span>
+                <span className="text-lg font-semibold tabular-nums text-cb-navy">{recommendedCount}</span>
               </div>
             </div>
           )}
@@ -807,16 +784,22 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
         {/* Source badge — a profile-based match is valid, but it must never be
             mistaken for one backed by read statements. */}
         {dealSource !== "none" && (
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-3 flex-wrap mb-2">
             <span
-              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border ${
+              className={`inline-flex items-center gap-1.5 text-xs font-medium ${
                 dealSource === "analysis"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                  ? "text-cb-emerald700"
                   : dealSource === "manual"
-                    ? "bg-amber-50 text-amber-700 border-amber-200"
-                    : "bg-slate-50 text-slate-600 border-slate-200"
+                    ? "text-amber-700"
+                    : "text-slate-600"
               }`}
             >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  dealSource === "analysis" ? "bg-cb-mint" : dealSource === "manual" ? "bg-amber-500" : "bg-slate-300"
+                }`}
+                aria-hidden
+              />
               {dealSource === "analysis"
                 ? `Bank analysis${analysisDate ? ` · ${new Date(analysisDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}`
                 : dealSource === "manual"
@@ -824,8 +807,8 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
                   : "Client profile · no bank analysis"}
             </span>
             {dealSource === "profile" && (
-              <span className="text-[10px] font-mono text-slate-400">
-                Matching on vault intake data — daily balance and negative days unknown, so those rules are skipped.
+              <span className="text-xs text-slate-500">
+                Matching on vault intake data — daily balance and negative days unknown, so those rules are skipped
               </span>
             )}
           </div>
@@ -841,38 +824,38 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
           {([
             { key: "fico", label: "FICO", value: deal.fico, money: false },
             { key: "tibMonths", label: "TIB (mo)", value: deal.tibMonths, money: false },
-            { key: "avgRevenue", label: "Avg Mo Revenue", value: deal.avgRevenue, money: true },
-            { key: "avgMonthlyDeposits", label: "Avg Mo Deposits", value: deal.avgMonthlyDeposits, money: true },
-            { key: "avgDailyBalance", label: "Avg Daily Bal", value: deal.avgDailyBalance, money: true },
-            { key: "totalNegDays", label: "Neg Days", value: deal.totalNegDays, money: false },
+            { key: "avgRevenue", label: "Avg mo revenue", value: deal.avgRevenue, money: true },
+            { key: "avgMonthlyDeposits", label: "Avg mo deposits", value: deal.avgMonthlyDeposits, money: true },
+            { key: "avgDailyBalance", label: "Avg daily bal", value: deal.avgDailyBalance, money: true },
+            { key: "totalNegDays", label: "Neg days", value: deal.totalNegDays, money: false },
             { key: "numOpenPositions", label: "Positions", value: deal.numOpenPositions, money: false },
             { key: "capitalRequested", label: "Requested", value: deal.capitalRequested, money: true },
           ] as const).map(({ key, label, value, money }) => (
             <div key={key} className="bg-white border border-slate-200 rounded-lg px-2 py-1.5">
-              <label className="block text-[9px] text-gray-500 uppercase tracking-widest mb-0.5">{label}</label>
+              <label className="block text-[11px] text-slate-500 mb-0.5">{label}</label>
               <div className="flex items-center gap-0.5">
-                {money && <span className="text-xs text-slate-400">$</span>}
+                {money && <span className="text-xs text-slate-500">$</span>}
                 <input
                   type="number"
                   min={0}
                   value={value || ""}
                   placeholder="—"
                   onChange={(e) => editDeal({ [key]: Number(e.target.value) || 0 } as Partial<DealSummary>)}
-                  className="w-full bg-transparent text-xs font-mono font-bold text-blue-500 focus:outline-none placeholder:text-slate-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-full bg-transparent text-sm font-semibold tabular-nums text-cb-navy focus:outline-none placeholder:text-slate-300 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
               </div>
             </div>
           ))}
           <label className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 flex flex-col justify-between cursor-pointer">
-            <span className="text-[9px] text-gray-500 uppercase tracking-widest mb-0.5">Bankruptcy</span>
+            <span className="text-[11px] text-slate-500 mb-0.5">Bankruptcy</span>
             <span className="flex items-center gap-1.5">
               <input
                 type="checkbox"
                 checked={deal.hasBankruptcy}
                 onChange={(e) => editDeal({ hasBankruptcy: e.target.checked })}
-                className="accent-emerald-600"
+                className="accent-cb-navy"
               />
-              <span className="text-xs font-mono font-bold text-blue-500">{deal.hasBankruptcy ? "Yes" : "No"}</span>
+              <span className="text-sm font-semibold text-cb-navy">{deal.hasBankruptcy ? "Yes" : "No"}</span>
             </span>
           </label>
         </div>
@@ -883,14 +866,14 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
           {[
             { label: "Type", value: deal.proposedLoanType || null },
             { label: "Purpose", value: deal.loanPurpose || null },
-            { label: "Start Date", value: deal.businessStartDate || null },
+            { label: "Start date", value: deal.businessStartDate || null },
             { label: "Owners", value: deal.numOwners || null },
           ]
             .filter((p) => p.value !== null)
             .map(({ label, value }) => (
               <div key={label} className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-lg px-2.5 py-1">
-                <span className="text-xs text-gray-500">{label}</span>
-                <span className="text-xs font-mono font-bold text-blue-400">{value}</span>
+                <span className="text-xs text-slate-500">{label}</span>
+                <span className="text-xs font-medium tabular-nums text-slate-700">{value}</span>
               </div>
             ))}
         </div>
@@ -898,13 +881,13 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
         {/* Ownership Details */}
         {deal.ownershipDetails.length > 0 && (
           <div className="mt-4 pt-4 border-t border-slate-200">
-            <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2">Ownership Structure</div>
+            <div className="text-sm font-semibold text-cb-navy mb-2">Ownership structure</div>
             <div className="flex flex-wrap gap-4">
               {deal.ownershipDetails.map((owner, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                  <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
                   <span className="text-xs text-slate-600">{owner.name}</span>
-                  <span className="text-xs font-mono font-bold text-blue-400">{owner.pct}%</span>
+                  <span className="text-xs font-medium tabular-nums text-slate-700">{owner.pct}%</span>
                 </div>
               ))}
             </div>
@@ -913,15 +896,15 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
       </div>
 
       {loadingLenders && (
-        <div className="text-sm text-blue-400 font-mono animate-pulse">Loading lender guidelines...</div>
+        <div className="text-sm text-slate-500">Loading lender guidelines…</div>
       )}
 
       {/* Match Filters */}
-      <div className="rounded-xl border border-slate-200 p-4" style={{ background: "#ffffff" }}>
-        <div className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-3">Match Filters</div>
+      <div className="rounded-xl border border-slate-200 bg-white p-4">
+        <div className="text-sm font-semibold text-cb-navy mb-3">Match filters</div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-xs text-gray-500 uppercase tracking-wider block mb-1">Business State</label>
+            <label className="text-xs text-slate-500 block mb-1">Business state</label>
             <input
               type="text"
               value={filterState}
@@ -931,11 +914,11 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
                 setDeal((prev) => ({ ...prev, state: val }));
               }}
               placeholder="FL"
-              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-sm font-mono text-slate-900 uppercase focus:outline-none focus:border-emerald-500 transition-colors"
+              className="w-full bg-slate-50 border border-slate-200 rounded px-2 py-1.5 text-sm text-slate-900 uppercase focus:outline-none focus:border-cb-navy transition-colors"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-500 uppercase tracking-wider block mb-1">Industry / Business Type</label>
+            <label className="text-xs text-slate-500 block mb-1">Industry / business type</label>
             <NaicsCombobox
               value={filterIndustry}
               onChange={(val) => {
@@ -951,16 +934,16 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
 
       {/* Eligibility bar */}
       {dataEntered && (
-        <div className="rounded-xl border border-slate-200 p-4" style={{ background: "#ffffff" }}>
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-500 uppercase tracking-widest">Eligibility</span>
-            <span className="text-xs font-mono text-gray-400">
+            <span className="text-sm font-semibold text-cb-navy">Eligibility</span>
+            <span className="text-xs tabular-nums text-slate-500">
               {viableResults.length > 0 ? Math.round((passedCount / viableResults.length) * 100) : 0}% of viable lenders ({viableResults.length} with full guidelines)
             </span>
           </div>
           <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-green-500 to-blue-500 transition-all duration-500"
+              className="h-full rounded-full bg-cb-navy transition-[width] duration-500"
               style={{ width: `${viableResults.length > 0 ? (passedCount / viableResults.length) * 100 : 0}%` }}
             />
           </div>
@@ -968,7 +951,7 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
       )}
 
       {!dataEntered && (
-        <div className="rounded-lg border border-blue-800/40 bg-blue-900/10 px-4 py-3 text-xs text-blue-400 font-mono">
+        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
           Select a client above to load their file and run lender matching. A bank analysis is used when one exists — otherwise the match runs on the profile captured at vault creation.
         </div>
       )}
@@ -976,19 +959,24 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
       {/* Save bar — UW saves their selection; it is submittable on save and
           admins are notified for information. */}
       {selectedClientId && recommendedCount > 0 && (
-        <div className="rounded-xl border border-slate-200 p-3 flex items-center justify-between flex-wrap gap-3" style={{ background: "#ffffff" }}>
-          <div className="text-xs text-gray-500 font-mono">
-            <span className="text-emerald-600 font-bold">{recommendedCount} selected</span>
+        <div className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between flex-wrap gap-3">
+          <div className="text-sm text-slate-600">
+            <span className="font-semibold tabular-nums text-cb-navy">{recommendedCount} selected</span>
             {" · ready to submit on save · admin notified in Slack"}
           </div>
           <div className="flex items-center gap-3">
-            {saveSuccess && <span className="text-xs text-emerald-600 font-mono">✓ Saved successfully</span>}
+            {saveSuccess && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-cb-emerald700">
+                <span className="h-1.5 w-1.5 rounded-full bg-cb-mint" aria-hidden />
+                Saved
+              </span>
+            )}
             <button
               onClick={saveAssignments}
               disabled={isSaving}
-              className="px-4 py-1.5 text-xs font-mono font-bold uppercase tracking-wider rounded border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 hover:border-emerald-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-1.5 text-sm font-medium rounded-lg bg-cb-navy text-white hover:bg-cb-navy/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isSaving ? "Saving..." : "Save Assignments"}
+              {isSaving ? "Saving…" : "Save assignments"}
             </button>
           </div>
         </div>
@@ -997,20 +985,29 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
       {/* Results summary — at-a-glance breakdown of the three result buckets */}
       {dataEntered && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="rounded-xl border border-green-200 bg-green-50/60 px-4 py-3">
-            <div className="text-2xl font-black tabular-nums text-green-600">{shownEligible}</div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-green-700/80 mt-0.5">Eligible</div>
-            <div className="text-[10px] font-mono text-green-600/60 mt-0.5">meets all criteria</div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div className="flex items-center gap-1.5 text-sm text-slate-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-cb-mint" aria-hidden />
+              Eligible
+            </div>
+            <div className="text-2xl font-semibold tabular-nums text-cb-navy mt-1">{shownEligible}</div>
+            <div className="text-xs text-slate-500 mt-0.5">Meets all criteria</div>
           </div>
-          <div className="rounded-xl border border-red-200 bg-red-50/50 px-4 py-3">
-            <div className="text-2xl font-black tabular-nums text-red-500">{shownFlagged}</div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-red-600/80 mt-0.5">Flagged</div>
-            <div className="text-[10px] font-mono text-red-500/60 mt-0.5">has issues to review</div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div className="flex items-center gap-1.5 text-sm text-slate-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden />
+              Flagged
+            </div>
+            <div className="text-2xl font-semibold tabular-nums text-cb-navy mt-1">{shownFlagged}</div>
+            <div className="text-xs text-slate-500 mt-0.5">Has issues to review</div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="text-2xl font-black tabular-nums text-slate-400">{shownIncomplete}</div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">Not scored</div>
-            <div className="text-[10px] font-mono text-slate-400 mt-0.5">no guidelines — pick by hand</div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div className="flex items-center gap-1.5 text-sm text-slate-600">
+              <span className="h-1.5 w-1.5 rounded-full bg-slate-300" aria-hidden />
+              Not scored
+            </div>
+            <div className="text-2xl font-semibold tabular-nums text-cb-navy mt-1">{shownIncomplete}</div>
+            <div className="text-xs text-slate-500 mt-0.5">No guidelines — pick by hand</div>
           </div>
         </div>
       )}
@@ -1026,9 +1023,9 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
       <div className="flex items-center gap-2 flex-wrap">
         <button
           onClick={() => setSelectedSpecialties(new Set())}
-          className={`px-2.5 py-1 text-xs font-mono uppercase tracking-wider rounded border transition-all ${selectedSpecialties.size === 0
-              ? "bg-emerald-600 border-emerald-600 text-white"
-              : "border-slate-200 text-gray-500 hover:border-emerald-500 hover:text-emerald-600"
+          className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors ${selectedSpecialties.size === 0
+              ? "bg-cb-navy border-cb-navy text-white"
+              : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-cb-navy"
             }`}
         >
           All
@@ -1040,9 +1037,9 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
               key={tab.key}
               onClick={() => toggleSpecialty(tab.key)}
               aria-pressed={active}
-              className={`px-2.5 py-1 text-xs font-mono uppercase tracking-wider rounded border transition-all ${active
-                  ? "bg-emerald-600 border-emerald-600 text-white"
-                  : "border-slate-200 text-gray-500 hover:border-emerald-500 hover:text-emerald-600"
+              className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors ${active
+                  ? "bg-cb-navy border-cb-navy text-white"
+                  : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-cb-navy"
                 }`}
             >
               {tab.label}
@@ -1051,20 +1048,20 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
         })}
         <button
           onClick={() => setShowPassedOnly(!showPassedOnly)}
-          className={`px-3 py-1 text-xs font-mono uppercase tracking-wider rounded border transition-all ${showPassedOnly
-              ? "bg-emerald-100 border-emerald-300 text-emerald-700"
-              : "border-slate-200 text-gray-500 hover:text-emerald-600"
+          className={`px-3 py-1 text-xs font-medium rounded-lg border transition-colors ${showPassedOnly
+              ? "bg-slate-100 border-slate-300 text-cb-navy"
+              : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-cb-navy"
             }`}
         >
-          {showPassedOnly ? "✓ Eligible Only" : "Show All"}
+          {showPassedOnly ? "Eligible only" : "Show all"}
         </button>
-        <span className="text-xs text-gray-600 font-mono ml-auto">
+        <span className="text-xs tabular-nums text-slate-500 ml-auto">
           {selectedSpecialties.size > 0 && (
             <button
               onClick={() => setSelectedSpecialties(new Set())}
-              className="text-emerald-600 hover:text-emerald-700 underline mr-2"
+              className="text-cb-navy hover:text-cb-navy/80 underline mr-2"
             >
-              clear {selectedSpecialties.size}
+              Clear {selectedSpecialties.size}
             </button>
           )}
           {filteredViable.length + filteredIncomplete.length} shown
@@ -1079,9 +1076,9 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
           className="flex items-center gap-3 w-full group"
         >
           <div className="h-px flex-1 bg-slate-100" />
-          <span className="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 group-hover:text-gray-700 uppercase tracking-[0.2em] transition-colors">
-            <span className="text-[8px] leading-none inline-block w-2">{collapsedSections.matched ? "▶" : "▼"}</span>
-            Matched Lenders ({filteredViable.length})
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-cb-navy group-hover:text-cb-navy/80 transition-colors">
+            <span className="text-[8px] leading-none inline-block w-2 text-slate-400">{collapsedSections.matched ? "▶" : "▼"}</span>
+            Matched lenders <span className="font-normal tabular-nums text-slate-500">({filteredViable.length})</span>
           </span>
           <div className="h-px flex-1 bg-slate-100" />
         </button>
@@ -1090,7 +1087,7 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {filteredViable.length === 0 && (
             <div className="lg:col-span-2 py-8 text-center border border-dashed border-slate-200 rounded-xl">
-              <span className="text-xs text-gray-600 font-mono uppercase">No matched lenders found</span>
+              <span className="text-sm text-slate-500">No matched lenders found</span>
             </div>
           )}
           {filteredViable.map((result, i) => renderLenderCard(result, `viable-${i}`))}
@@ -1106,9 +1103,9 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
           className="flex items-center gap-3 w-full group"
         >
           <div className="h-px flex-1 bg-slate-100" />
-          <span className="flex items-center gap-1.5 text-[10px] font-bold text-gray-500 group-hover:text-gray-700 uppercase tracking-[0.2em] transition-colors">
-            <span className="text-[8px] leading-none inline-block w-2">{collapsedSections.incomplete ? "▶" : "▼"}</span>
-            Incomplete Guidelines ({filteredIncomplete.length})
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-cb-navy group-hover:text-cb-navy/80 transition-colors">
+            <span className="text-[8px] leading-none inline-block w-2 text-slate-400">{collapsedSections.incomplete ? "▶" : "▼"}</span>
+            Incomplete guidelines <span className="font-normal tabular-nums text-slate-500">({filteredIncomplete.length})</span>
           </span>
           <div className="h-px flex-1 bg-slate-100" />
         </button>
@@ -1117,7 +1114,7 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {filteredIncomplete.length === 0 && (
             <div className="lg:col-span-2 py-8 text-center border border-dashed border-slate-200 rounded-xl">
-              <span className="text-xs text-gray-600 font-mono uppercase">No lenders with incomplete guidelines</span>
+              <span className="text-sm text-slate-500">No lenders with incomplete guidelines</span>
             </div>
           )}
           {filteredIncomplete.map((result, i) => renderLenderCard(result, `incomplete-${i}`, true))}
@@ -1137,90 +1134,76 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
     // file may have changed underneath it; UW is told and decides.
     const prior = priorOutcomes.get(result.lender.lender_name) ?? null;
     const isExpanded = expandedKey === key;
-    const specColor = SPECIALTY_COLORS[result.lender.specialty ?? ""] ?? "bg-slate-100 text-gray-400 border-slate-200";
     const minF = typeof result.lender.min_funding === "number" ? result.lender.min_funding : null;
     const maxF = typeof result.lender.max_funding === "number" ? result.lender.max_funding : null;
 
+    // Selected cards get a navy border; everything else stays neutral.
     const cardBorder =
-      decision === "approved" ? "border-emerald-400" :
-        decision === "rejected" ? "border-orange-300" :
-          result.passed && !isIncomplete ? "border-green-200 hover:border-green-400" :
-            "border-slate-200 hover:border-red-300";
+      decision === "approved" ? "border-cb-navy" :
+        decision === "rejected" ? "border-amber-300" :
+          "border-slate-200 hover:border-slate-300";
 
-    const cardBg =
-      decision === "approved" ? "#ecfdf5" :
-        decision === "rejected" ? "#fff7ed" :
-          result.passed && !isIncomplete ? "#ffffff" : "#f8fafc";
-
-    // Left accent stripe encodes the result bucket at a glance.
-    const accent =
-      decision === "approved" ? "border-l-emerald-500" :
-        decision === "rejected" ? "border-l-orange-400" :
-          isIncomplete ? "border-l-slate-300" :
-            result.passed ? "border-l-green-400" : "border-l-red-400";
-
-    // Status pill — the single most useful label for triaging a card.
+    // Status text next to the dot — the single most useful label for triaging a card.
     const statusPill = isIncomplete
-      ? { text: "Incomplete", cls: "bg-slate-100 text-slate-500 border-slate-200" }
+      ? { text: "Incomplete", cls: "text-slate-500" }
       : result.passed
-        ? { text: "✓ Eligible", cls: "bg-green-100 text-green-700 border-green-300" }
-        : { text: `${result.flags.length} issue${result.flags.length === 1 ? "" : "s"}`, cls: "bg-red-100 text-red-700 border-red-300" };
+        ? { text: "Eligible", cls: "text-cb-emerald700" }
+        : { text: `${result.flags.length} issue${result.flags.length === 1 ? "" : "s"}`, cls: "text-red-600" };
 
     return (
-      <div key={key} className={`rounded-xl border border-l-4 transition-all ${cardBorder} ${accent} ${isIncomplete ? 'opacity-80' : ''}`} style={{ background: cardBg }}>
+      <div key={key} className={`rounded-xl border bg-white transition-colors ${cardBorder}`}>
         <div
           className="flex items-start gap-3 px-3 pt-3 pb-2 cursor-pointer"
           onClick={() => setExpandedKey(isExpanded ? null : key)}
         >
           <div
-            className={`mt-1 flex-shrink-0 w-2 h-2 rounded-full ${isIncomplete ? 'bg-slate-300' : (result.passed ? "bg-green-400" : "bg-red-500")}`}
-            style={{ boxShadow: !isIncomplete ? (result.passed ? "0 0 6px #4ade80" : "0 0 6px #f87171") : "none" }}
+            className={`mt-2 flex-shrink-0 h-1.5 w-1.5 rounded-full ${isIncomplete ? 'bg-slate-300' : (result.passed ? "bg-cb-mint" : "bg-red-500")}`}
           />
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-slate-900 font-mono">{result.lender.lender_name}</span>
+              <span className="text-sm font-semibold text-cb-navy">{result.lender.lender_name}</span>
               {connectedLender(connectedLenders, result.lender.lender_name) && (
                 <span
                   title="Submits directly by API from the client file"
-                  className="text-[10px] font-mono font-bold uppercase tracking-wider border rounded px-1.5 py-0.5 bg-sky-50 text-sky-700 border-sky-300"
+                  className="text-[11px] font-medium border rounded px-1.5 py-0.5 bg-white text-slate-600 border-slate-200"
                 >
-                  ⚡ API
+                  API
                 </span>
               )}
-              <span className={`text-[10px] font-mono font-bold uppercase tracking-wider border rounded px-1.5 py-0.5 ${statusPill.cls}`}>
+              <span className={`text-xs font-medium ${statusPill.cls}`}>
                 {statusPill.text}
               </span>
               {result.lender.specialty && (
-                <span className={`text-xs font-mono border rounded px-1.5 py-0.5 ${specColor}`}>
+                <span className="text-[11px] border rounded px-1.5 py-0.5 bg-white text-slate-600 border-slate-200">
                   {result.lender.specialty}
                 </span>
               )}
               {result.lender.tier_label && (
-                <span className="text-xs font-mono border rounded px-1.5 py-0.5 bg-slate-100 text-slate-600 border-slate-300">
+                <span className="text-[11px] border rounded px-1.5 py-0.5 bg-white text-slate-600 border-slate-200">
                   {result.lender.tier_label}
                 </span>
               )}
               {(minF || maxF) && (
-                <span className="text-xs text-gray-500 font-mono">
+                <span className="text-xs tabular-nums text-slate-500">
                   {minF ? `$${(minF / 1000).toFixed(0)}K` : ""}
                   {minF && maxF ? " – " : ""}
                   {maxF ? `$${(maxF / 1000).toFixed(0)}K` : ""}
                 </span>
               )}
               {decision === "approved" && (
-                <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-100 border border-emerald-300 rounded px-1.5 py-0.5">
-                  RECOMMENDED
+                <span className="text-xs font-medium text-cb-navy">
+                  Recommended
                 </span>
               )}
               {prior && (
                 <span
                   title={describeOutcome(prior)}
-                  className={`text-[10px] font-mono font-bold uppercase tracking-wider border rounded px-1.5 py-0.5 ${
+                  className={`inline-flex items-center gap-1 text-xs font-medium before:h-1.5 before:w-1.5 before:rounded-full before:content-[''] ${
                     prior.status === "funded"
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-300"
+                      ? "text-cb-emerald700 before:bg-cb-mint"
                       : prior.is_warning
-                        ? "bg-amber-50 text-amber-800 border-amber-300"
-                        : "bg-slate-100 text-slate-600 border-slate-300"
+                        ? "text-amber-700 before:bg-amber-500"
+                        : "text-slate-600 before:bg-slate-300"
                   }`}
                 >
                   {prior.round_no ? `R${prior.round_no} ` : ""}
@@ -1240,35 +1223,38 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
               <div
                 className={`text-xs mt-1 ${prior.is_warning ? "text-amber-700" : "text-slate-500"}`}
               >
-                {prior.is_warning ? "⚠ " : ""}
                 {describeOutcome(prior)}
               </div>
             )}
             {!isIncomplete && result.passed && result.warnings.length === 0 && (
-              <div className="text-xs text-green-600 mt-0.5">✓ Meets all entered criteria</div>
+              <div className="text-xs text-slate-500 mt-0.5">Meets all entered criteria</div>
             )}
             {isIncomplete && (
-              <div className="text-[10px] text-gray-500 uppercase tracking-wider mt-0.5">
-                Not scored — no guidelines on file. Selectable anyway.
+              <div className="text-xs text-slate-500 mt-0.5">
+                Not scored — no guidelines on file, selectable anyway
               </div>
             )}
             {result.flags.length > 0 && !isIncomplete && (
-              <div className="flex flex-wrap gap-1 mt-1.5">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
                 {result.flags.slice(0, 2).map((f, fi) => (
-                  <span key={fi} className="text-xs bg-red-50 border border-red-200 text-red-600 rounded px-1.5 py-0.5 font-mono">
+                  <span key={fi} className="inline-flex items-center gap-1.5 text-xs text-red-600">
+                    <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden />
                     {f}
                   </span>
                 ))}
                 {result.flags.length > 2 && (
-                  <span className="text-xs text-gray-500 font-mono">+{result.flags.length - 2} more</span>
+                  <span className="text-xs tabular-nums text-slate-500">+{result.flags.length - 2} more</span>
                 )}
               </div>
             )}
             {result.warnings.map((w, wi) => (
-              <div key={wi} className="text-xs text-orange-600 mt-0.5">⚠ {w}</div>
+              <div key={wi} className="flex items-center gap-1.5 text-xs text-amber-700 mt-0.5">
+                <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-500" aria-hidden />
+                {w}
+              </div>
             ))}
           </div>
-          <span className="text-gray-600 text-xs flex-shrink-0 mt-1">{isExpanded ? "▲" : "▼"}</span>
+          <span className="text-slate-400 text-xs flex-shrink-0 mt-1">{isExpanded ? "▲" : "▼"}</span>
         </div>
 
         {/* Action row.
@@ -1281,20 +1267,20 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
         <div className="flex items-center gap-2 px-3 pb-3">
           <button
             onClick={() => toggleRecommended(result.lender)}
-            className={`flex-1 py-1.5 text-xs font-mono font-bold uppercase tracking-wider rounded border transition-all ${decision === "approved"
-                ? "bg-emerald-600 border-emerald-600 text-white"
-                : "border-emerald-300 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-500"
+            className={`flex-1 py-1.5 text-xs font-medium rounded-lg border transition-colors ${decision === "approved"
+                ? "bg-cb-navy border-cb-navy text-white hover:bg-cb-navy/90"
+                : "bg-white border-slate-200 text-cb-navy hover:bg-slate-50 hover:border-slate-300"
               }`}
           >
-            {decision === "approved" ? "★ Selected — click to remove" : "★ Select for Submission"}
+            {decision === "approved" ? "Selected — click to remove" : "Select for submission"}
           </button>
           {isIncomplete && (
             <Link
               href={guidelinesHref(result.lender.lender_name)}
               onClick={(e) => e.stopPropagation()}
-              className="py-1.5 px-3 text-xs font-mono font-bold uppercase tracking-wider rounded border border-slate-300 text-slate-600 hover:bg-slate-100 hover:text-slate-800 hover:border-slate-400 transition-all text-center whitespace-nowrap"
+              className="py-1.5 px-3 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-cb-navy hover:border-slate-300 transition-colors text-center whitespace-nowrap"
             >
-              + Guidelines
+              Add guidelines
             </Link>
           )}
         </div>
@@ -1305,49 +1291,50 @@ export default function LenderMatch({ dealSummary: propDeal = DEFAULT_DEAL, stat
               {([
                 ["Min FICO", result.lender.min_fico ?? "—"],
                 ["Min TIB", result.lender.time_in_business_months ? `${result.lender.time_in_business_months}mo` : "—"],
-                ["Min Monthly Revenue", result.lender.avg_monthly_revenue ? fmt$(result.lender.avg_monthly_revenue) : "—"],
-                ["Max Neg Days", result.lender.negative_days ?? "—"],
-                ["Min Positions", result.lender.min_positions ?? "—"],
-                ["Max Positions", result.lender.number_of_positions ?? "—"],
-                ["Payment Type", result.lender.payment_type ?? "—"],
+                ["Min monthly revenue", result.lender.avg_monthly_revenue ? fmt$(result.lender.avg_monthly_revenue) : "—"],
+                ["Max neg days", result.lender.negative_days ?? "—"],
+                ["Min positions", result.lender.min_positions ?? "—"],
+                ["Max positions", result.lender.number_of_positions ?? "—"],
+                ["Payment type", result.lender.payment_type ?? "—"],
                 ["Bankruptcies OK", result.lender.bankruptcies ?? "—"],
-                ["Restricted States", result.lender.restricted_states || "None"],
+                ["Restricted states", result.lender.restricted_states || "None"],
               ] as [string, string | number][]).map(([label, val]) => (
                 <div key={label} className="flex justify-between gap-2 bg-slate-50 rounded px-2 py-1">
-                  <span className="text-gray-500">{label}</span>
-                  <span className={`font-mono text-right ${val === 0 || val === "—" ? 'text-red-500/70' : 'text-slate-700'}`}>{String(val)}</span>
+                  <span className="text-slate-500">{label}</span>
+                  <span className={`tabular-nums text-right ${val === 0 || val === "—" ? 'text-slate-400' : 'text-slate-700'}`}>{String(val)}</span>
                 </div>
               ))}
             </div>
             {result.lender.preferred_industries && (
               <div className="bg-slate-50 rounded px-2 py-2">
-                <div className="text-xs text-green-600 uppercase tracking-wider mb-1">Preferred Industries</div>
+                <div className="text-xs font-medium text-cb-navy mb-1">Preferred industries</div>
                 <div className="text-xs text-slate-600 leading-relaxed">{result.lender.preferred_industries}</div>
               </div>
             )}
             {result.lender.restricted_industries && (
               <div className="bg-slate-50 rounded px-2 py-2">
-                <div className="text-xs text-red-600 uppercase tracking-wider mb-1">Restricted Industries</div>
+                <div className="text-xs font-medium text-cb-navy mb-1">Restricted industries</div>
                 <div className="text-xs text-slate-600 leading-relaxed">{result.lender.restricted_industries}</div>
               </div>
             )}
             {result.lender.restricted_industry_exceptions && (
               <div className="bg-slate-50 rounded px-2 py-2">
-                <div className="text-xs text-orange-500 uppercase tracking-wider mb-1">Exceptions</div>
+                <div className="text-xs font-medium text-cb-navy mb-1">Exceptions</div>
                 <div className="text-xs text-slate-600 leading-relaxed">{result.lender.restricted_industry_exceptions}</div>
               </div>
             )}
             {result.lender.additional_info && (
               <div className="bg-slate-50 rounded px-2 py-2">
-                <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">Additional Notes</div>
+                <div className="text-xs font-medium text-cb-navy mb-1">Additional notes</div>
                 <div className="text-xs text-slate-600 leading-relaxed">{result.lender.additional_info}</div>
               </div>
             )}
             {result.flags.length > 0 && !isIncomplete && (
               <div className="space-y-1">
                 {result.flags.map((f, fi) => (
-                  <div key={fi} className="text-xs bg-red-50 border border-red-200 text-red-600 rounded px-2 py-1 font-mono">
-                    ✗ {f}
+                  <div key={fi} className="flex items-center gap-1.5 text-xs text-red-600">
+                    <span className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-red-500" aria-hidden />
+                    {f}
                   </div>
                 ))}
               </div>

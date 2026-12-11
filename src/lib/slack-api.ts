@@ -161,6 +161,21 @@ export async function slackInviteUsers(channelId: string, userIds: string[]): Pr
 }
 
 /**
+ * When a channel was created, as an ISO timestamp (conversations.info).
+ * Needs channels:read (public) / groups:read (private) on the bot token;
+ * without them Slack answers missing_scope and this throws.
+ */
+export async function slackChannelCreatedAt(channelId: string): Promise<string> {
+  const res = await fetch(`${BASE}/conversations.info?channel=${encodeURIComponent(channelId)}`, {
+    headers: { Authorization: `Bearer ${botToken()}` },
+  });
+  const data = await handle(res);
+  const created = Number(data.channel?.created);
+  if (!created) throw new Error("Slack returned no channel.created");
+  return new Date(created * 1000).toISOString();
+}
+
+/**
  * Archives a channel via conversations.archive. The bot created the channel and
  * holds channels:manage, so no org-admin role is needed. Throws on Slack error
  * so the caller can surface it (e.g. already_archived, channel_not_found).

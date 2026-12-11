@@ -434,7 +434,7 @@ export function LoanTypeDocumentsManager({
 
   const search_box = (
     <div className="relative">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cb-gray" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
       <Input
         type="search"
         value={query}
@@ -447,8 +447,8 @@ export function LoanTypeDocumentsManager({
   );
 
   const no_results = (
-    <p className="px-3 py-4 text-center text-xs text-cb-gray">
-      No loan type or document matches “{query.trim()}”.
+    <p className="px-3 py-4 text-center text-xs text-slate-500">
+      No loan type or document matches “{query.trim()}”
     </p>
   );
 
@@ -477,8 +477,8 @@ export function LoanTypeDocumentsManager({
         {sidebar_buttons}
       </div>
 
-      <nav aria-label="Loan types" className="hidden self-start rounded-2xl border border-black/5 bg-white p-2 lg:block">
-        <div className="mb-2 space-y-2 border-b border-black/5 pb-2">
+      <nav aria-label="Loan types" className="hidden self-start rounded-xl border border-slate-200 bg-white p-2 lg:block">
+        <div className="mb-2 space-y-2 border-b border-slate-100 pb-2">
           {sidebar_buttons}
           {search_box}
         </div>
@@ -501,8 +501,8 @@ export function LoanTypeDocumentsManager({
                   }`}
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold">{e.loan_type}</span>
-                    <span className={`block text-xs tabular-nums ${active ? "text-white/70" : "text-cb-gray"}`}>
+                    <span className="block truncate text-sm font-semibold">{e.loan_type}</span>
+                    <span className={`block text-xs tabular-nums ${active ? "text-white/70" : "text-slate-500"}`}>
                       {size === 0 ? "No list" : count_label(size)}
                     </span>
                     {hit && !hit.by_name && hit.doc && (
@@ -513,14 +513,17 @@ export function LoanTypeDocumentsManager({
                   </span>
                   {tag && (
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black uppercase tracking-widest ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${
                         unsaved
-                          ? "bg-amber-100 text-amber-700"
+                          ? active
+                            ? "text-white"
+                            : "text-amber-700"
                           : active
-                            ? "bg-cb-mint text-cb-navy"
-                            : "bg-cb-mint/20 text-cb-navy"
+                            ? "text-white/70"
+                            : "text-slate-500"
                       }`}
                     >
+                      {unsaved && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />}
                       {tag}
                     </span>
                   )}
@@ -532,16 +535,16 @@ export function LoanTypeDocumentsManager({
       </nav>
 
       {/* Editor */}
-      <section aria-label={`${current} documents`} className="rounded-2xl border border-black/5 bg-white p-5 shadow-sm sm:p-6">
+      <section aria-label={`${current} documents`} className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-headline text-xl font-extrabold tracking-tight text-cb-navy">{current}</h2>
-            <p className="mt-0.5 text-sm text-cb-gray">
+            <h2 className="text-xl font-semibold text-cb-navy">{current}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">
               {entry.edited
-                ? `${entry.added ? "Added here. Last changed" : "Edited"}${entry.edited.by ? ` by ${entry.edited.by}` : ""}${entry.edited.on ? ` on ${entry.edited.on}` : ""}.`
+                ? `${entry.added ? "Added here. Last changed" : "Edited"}${entry.edited.by ? ` by ${entry.edited.by}` : ""}${entry.edited.on ? ` on ${entry.edited.on}` : ""}`
                 : entry.built_in_count > 0
-                  ? "Original list — nobody has changed it."
-                  : "No list of its own."}
+                  ? "Original list, nobody has changed it"
+                  : "No list of its own"}
             </p>
           </div>
           {entry.edited && (
@@ -582,7 +585,7 @@ export function LoanTypeDocumentsManager({
                   <CommandGroup>
                     {addable.map((d) => (
                       <CommandItem key={d.code} value={`${d.label} ${d.code}`} onSelect={() => add(d.code)}>
-                        <Plus className="mr-2 h-4 w-4 text-cb-gray" />
+                        <Plus className="mr-2 h-4 w-4 text-slate-500" />
                         {d.label}
                       </CommandItem>
                     ))}
@@ -600,10 +603,10 @@ export function LoanTypeDocumentsManager({
         </div>
 
         {draft.codes.length === 0 ? (
-          <div className="mt-4 rounded-xl bg-cb-cream px-4 py-3 text-sm text-cb-navy">
-            <p className="font-semibold">Nothing is listed for this loan type.</p>
+          <div className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-cb-navy">
+            <p className="font-medium">Nothing is listed for this loan type</p>
             {entry.codes.length === 0 && (
-              <p className="mt-1 text-on-surface-variant">
+              <p className="mt-1 text-slate-600">
                 A file created with only {current} is asked for the basics:{" "}
                 {baseline_codes.map((c) => label_by_code.get(c) ?? c).join(", ")}. Add documents
                 above to give it a list of its own.
@@ -619,10 +622,10 @@ export function LoanTypeDocumentsManager({
                 <li
                   key={code}
                   className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 sm:gap-3 ${
-                    doc_matches(code) ? "border-cb-mint bg-cb-mint/10" : "border-black/5 bg-cb-cream"
+                    doc_matches(code) ? "border-cb-mint bg-cb-mint/10" : "border-slate-200 bg-white"
                   }`}
                 >
-                  <span className="w-5 shrink-0 text-right text-xs font-bold tabular-nums text-cb-gray">{i + 1}</span>
+                  <span className="w-5 shrink-0 text-right text-xs tabular-nums text-slate-500">{i + 1}</span>
                   <div className="min-w-0 flex-1 py-1">
                     <p className="truncate text-sm font-semibold text-cb-navy">{name}</p>
                     {!label && (
@@ -689,7 +692,7 @@ export function LoanTypeDocumentsManager({
         )}
 
         {/* Sticky so Save stays reachable at the bottom of a long list. */}
-        <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 rounded-b-2xl border-t border-black/5 bg-white px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-6 rounded-b-xl border-t border-slate-100 bg-white px-5 py-4 sm:-mx-6 sm:-mb-6 sm:px-6">
           {error && (
             <p role="alert" className="mb-3 rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
               {error}
@@ -710,12 +713,12 @@ export function LoanTypeDocumentsManager({
               >
                 Discard changes
               </Button>
-              <p className="text-xs text-cb-gray">
+              <p className="text-xs text-slate-500">
                 Applies to files created from now on. Files already open keep what they were asked for.
               </p>
             </div>
           ) : (
-            <p className="text-xs text-cb-gray">
+            <p className="text-xs text-slate-500">
               No unsaved changes. Edits apply to files created from now on; files already open keep
               what they were asked for.
             </p>
@@ -788,7 +791,7 @@ export function LoanTypeDocumentsManager({
                 aria-invalid={!!doc_error}
                 aria-describedby={doc_error ? "new-document-error" : undefined}
               />
-              <p className="text-xs text-cb-gray">The client sees this name on their checklist.</p>
+              <p className="text-xs text-slate-500">The client sees this name on their checklist.</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="new-document-description">Instructions for the client (optional)</Label>
@@ -841,7 +844,7 @@ export function LoanTypeDocumentsManager({
           </DialogHeader>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cb-gray" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <Input
               type="search"
               value={types_query}
@@ -859,9 +862,9 @@ export function LoanTypeDocumentsManager({
           )}
 
           <div className="max-h-[50vh] space-y-4 overflow-y-auto pr-1">
-            <ul className="divide-y divide-black/5 rounded-xl border border-black/5">
+            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {types_shown.length === 0 && (
-                <li className="px-3 py-4 text-center text-xs text-cb-gray">No document type matches.</li>
+                <li className="px-3 py-4 text-center text-xs text-slate-500">No document type matches</li>
               )}
               {types_shown.map((d) => {
                 const n = used_on(d.code);
@@ -869,7 +872,7 @@ export function LoanTypeDocumentsManager({
                   <li key={d.code} className="flex items-center gap-3 px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-cb-navy">{d.label}</p>
-                      <p className="text-xs text-cb-gray">
+                      <p className="text-xs text-slate-500">
                         {n === 0 ? "Not on any loan type" : `On ${n} loan type${n === 1 ? "" : "s"}`}
                       </p>
                     </div>
@@ -890,13 +893,13 @@ export function LoanTypeDocumentsManager({
 
             {retired_shown.length > 0 && (
               <div>
-                <p className="mb-1.5 text-xs font-bold uppercase tracking-widest text-cb-gray">
+                <p className="mb-1.5 text-xs font-medium text-slate-500">
                   Removed document types
                 </p>
-                <ul className="divide-y divide-black/5 rounded-xl border border-black/5 bg-cb-cream">
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50">
                   {retired_shown.map((d) => (
                     <li key={d.code} className="flex items-center gap-3 px-3 py-2">
-                      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-cb-gray line-through">
+                      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-500 line-through">
                         {d.label}
                       </p>
                       <Button

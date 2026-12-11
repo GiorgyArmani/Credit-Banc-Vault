@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -63,6 +63,13 @@ const OTHER_LENDER = "__other__";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+/** ISO timestamp → YYYY-MM-DD in the viewer's timezone (an evening channel stays on its day). */
+const localDay = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 export function LoanFundedDialog({
     clientId,
     clientName,
@@ -101,6 +108,12 @@ export function LoanFundedDialog({
     // Fields UW typed into. Picking a lender re-fills amount / term / submission
     // date from its approval, but never over something UW typed.
     const [touched, setTouched] = useState<Set<string>>(new Set());
+    // Date of Submission = when the file's UW Slack channel was created. Fetched
+    // on open; null until it arrives or when Slack can't say (then the lender's
+    // submitted date fills in, and UW can always type one).
+    const [slackDay, setSlackDay] = useState<string | null>(null);
+    const touchedRef = useRef(touched);
+    touchedRef.current = touched;
 
     // Picking a lender fills what its row already knows: the name, the date the
     // file was sent to it, and the amount + term read from its approval notes.
@@ -115,7 +128,7 @@ export function LoanFundedDialog({
             lenderFunded: picked.lenderName,
             totalAmountFunded: keep("totalAmountFunded", parsed.amount),
             termOfFundedLoan: keep("termOfFundedLoan", parsed.term),
-            dateOfSubmission: keep("dateOfSubmission", picked.submittedAt ? picked.submittedAt.slice(0, 10) : null),
+            dateOfSubmission: keep("dateOfSubmission", slackDay ?? (picked.submittedAt ? picked.submittedAt.slice(0, 10) : null)),
         };
     };
 
@@ -130,6 +143,20 @@ export function LoanFundedDialog({
             setFundedAssignmentId(only);
             setLenderChoice(only ?? "");
             setFormData(only ? fillFromLender(only, seed(), new Set()) : seed());
+
+            let cancelled = false;
+            fetch(`/api/slack/channel-created?client_id=${encodeURIComponent(clientId)}`)
+                .then((r) => (r.ok ? r.json() : null))
+                .then((j: { created_at?: string | null } | null) => {
+                    if (cancelled || !j?.created_at) return;
+                    const day = localDay(j.created_at);
+                    setSlackDay(day);
+                    setFormData((prev) =>
+                        touchedRef.current.has("dateOfSubmission") ? prev : { ...prev, dateOfSubmission: day }
+                    );
+                })
+                .catch((err) => console.error("Slack channel date lookup failed:", err));
+            return () => { cancelled = true; };
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
@@ -370,6 +397,9 @@ export function LoanFundedDialog({
                                 onChange={handleChange}
                                 required
                             />
+                            {slackDay && formData.dateOfSubmission === slackDay && (
+                                <p className="text-xs text-slate-500">When the Slack channel was created</p>
+                            )}
                         </div>
 
                         {pickedLender?.approvalNotes?.trim() && (

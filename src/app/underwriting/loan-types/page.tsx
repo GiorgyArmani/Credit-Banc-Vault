@@ -105,8 +105,8 @@ export default async function LoanTypesPage() {
           <ListChecks className="h-5 w-5" />
         </span>
         <div>
-          <h1 className="font-headline text-2xl font-extrabold tracking-tight">Loan Types</h1>
-          <p className="text-sm text-cb-gray">
+          <h1 className="text-2xl font-semibold text-cb-navy">Loan types</h1>
+          <p className="mt-1 text-sm text-slate-600">
             The documents a new file is asked for, by loan type. A file with two loan types is
             asked for both lists combined. You can add loan types and document types here too.
           </p>
@@ -114,14 +114,14 @@ export default async function LoanTypesPage() {
       </div>
 
       {degraded && (
-        <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+        <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
           Couldn&apos;t load saved edits, so these are the built-in lists and saving won&apos;t
           work. Refresh the page — if it keeps happening, the database update for this page
           hasn&apos;t been applied yet.
         </p>
       )}
       {catalog_result.error && (
-        <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+        <p role="alert" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
           Couldn&apos;t load the document catalog, so document names are missing and nothing can
           be added. Refresh the page.
         </p>

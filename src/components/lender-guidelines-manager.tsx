@@ -144,192 +144,192 @@ function TierFields({
     <>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min FICO</label>
+          <label className="text-xs font-medium text-slate-600">Min FICO</label>
           <input
             type="number"
             value={tier.min_fico ?? ""}
             onChange={e => onNumber("min_fico", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min SBSS</label>
+          <label className="text-xs font-medium text-slate-600">Min SBSS</label>
           <input
             type="number"
             value={tier.min_sbss ?? ""}
             onChange={e => onNumber("min_sbss", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min TIB (Mo)</label>
+          <label className="text-xs font-medium text-slate-600">Min TIB (months)</label>
           <input
             type="number"
             value={tier.time_in_business_months ?? ""}
             onChange={e => onNumber("time_in_business_months", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min Monthly Revenue</label>
+          <label className="text-xs font-medium text-slate-600">Min monthly revenue</label>
           <input
             type="number"
             value={tier.avg_monthly_revenue ?? ""}
             onChange={e => onNumber("avg_monthly_revenue", e.target.value, true)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avg Daily Bal</label>
+          <label className="text-xs font-medium text-slate-600">Avg daily balance</label>
           <input
             type="number"
             value={tier.avg_daily_balance ?? ""}
             onChange={e => onNumber("avg_daily_balance", e.target.value, true)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Max Neg Days</label>
+          <label className="text-xs font-medium text-slate-600">Max negative days</label>
           <input
             type="number"
             value={tier.negative_days ?? ""}
             onChange={e => onNumber("negative_days", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min Deposits</label>
+          <label className="text-xs font-medium text-slate-600">Min deposits</label>
           <input
             type="number"
             value={tier.monthly_deposits ?? ""}
             onChange={e => onNumber("monthly_deposits", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min Positions</label>
+          <label className="text-xs font-medium text-slate-600">Min positions</label>
           <input
             type="number"
             min={0}
             value={tier.min_positions ?? ""}
             onChange={e => onNumber("min_positions", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
             placeholder="0 = first position"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Max Positions</label>
+          <label className="text-xs font-medium text-slate-600">Max positions</label>
           <input
             type="number"
             value={tier.number_of_positions ?? ""}
             onChange={e => onNumber("number_of_positions", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min Funding</label>
+          <label className="text-xs font-medium text-slate-600">Min funding</label>
           <input
             type="number"
             value={tier.min_funding ?? ""}
             onChange={e => onNumber("min_funding", e.target.value, true)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Max Funding</label>
+          <label className="text-xs font-medium text-slate-600">Max funding</label>
           <input
             type="number"
             value={tier.max_funding ?? ""}
             onChange={e => onNumber("max_funding", e.target.value, true)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Consol. Positions</label>
+          <label className="text-xs font-medium text-slate-600">Consolidation positions</label>
           <input
             type="number"
             value={tier.consolidation_positions ?? ""}
             onChange={e => onNumber("consolidation_positions", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Min Ownership %</label>
+          <label className="text-xs font-medium text-slate-600">Min ownership %</label>
           <input
             type="number"
             value={tier.ownership_percentage ?? ""}
             onChange={e => onNumber("ownership_percentage", e.target.value, true)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tax Liens Limit</label>
+          <label className="text-xs font-medium text-slate-600">Tax liens limit</label>
           <input
             type="text"
             value={tier.tax_liens_limit ?? ""}
             onChange={e => onField("tax_liens_limit", e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Holdback %</label>
+          <label className="text-xs font-medium text-slate-600">Holdback %</label>
           <input
             type="number"
             value={tier.holdback_percentage ?? ""}
             onChange={e => onNumber("holdback_percentage", e.target.value, true)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
       </div>
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Restricted States</label>
+          <label className="text-xs font-medium text-slate-600">Restricted states</label>
           <input
             type="text"
             value={tier.restricted_states || ""}
             onChange={e => onField("restricted_states", e.target.value.toUpperCase())}
             placeholder="e.g. CA, NY, PR"
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Payment Type</label>
+          <label className="text-xs font-medium text-slate-600">Payment type</label>
           <input
             type="text"
             value={tier.payment_type || ""}
             onChange={e => onField("payment_type", e.target.value)}
             placeholder="e.g. Daily ACH, Weekly"
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Preferred Industries</label>
+          <label className="text-xs font-medium text-slate-600">Preferred industries</label>
           <textarea
             value={tier.preferred_industries || ""}
             onChange={e => onField("preferred_industries", e.target.value)}
             rows={2}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400 resize-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy resize-none"
           />
         </div>
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Restricted Industries</label>
+          <label className="text-xs font-medium text-slate-600">Restricted industries</label>
           <textarea
             value={tier.restricted_industries || ""}
             onChange={e => onField("restricted_industries", e.target.value)}
             rows={2}
-            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400 resize-none"
+            className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy resize-none"
           />
         </div>
       </section>
 
       <section className="mt-6">
-        <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Additional Information / Internal Notes</label>
+        <label className="text-xs font-medium text-slate-600">Additional information / internal notes</label>
         <textarea
           value={tier.additional_info || ""}
           onChange={e => onField("additional_info", e.target.value)}
           rows={4}
-          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400 resize-none"
+          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy resize-none"
         />
       </section>
     </>
@@ -753,14 +753,14 @@ export default function LenderGuidelinesManager() {
             placeholder="Search lenders..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-2 text-sm text-slate-700 focus:outline-none focus:border-emerald-400 transition-all"
+            className="w-full bg-white border border-slate-200 rounded-lg px-4 py-2 text-sm text-slate-700 focus:outline-none focus:border-cb-navy transition-colors"
           />
         </div>
         <button
           onClick={startNew}
-          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-all uppercase tracking-wider"
+          className="px-4 py-2 bg-cb-navy hover:bg-cb-navy/90 text-white text-sm font-medium rounded-lg transition-colors"
         >
-          Add Lender
+          Add lender
         </button>
       </div>
 
@@ -771,24 +771,18 @@ export default function LenderGuidelinesManager() {
           { key: "all", label: "Lenders", value: metrics.totalLenders, sub: `${metrics.totalPrograms} programs`, tone: "slate", filter: "all" as StatusFilter },
           { key: "programs", label: "Programs", value: metrics.totalPrograms, sub: `${metrics.completePrograms} complete`, tone: "slate", filter: "all" as StatusFilter },
           { key: "complete", label: "Complete", value: metrics.completeLenders, sub: "all programs set", tone: "emerald", filter: "complete" as StatusFilter },
-          { key: "missing", label: "Missing Guidelines", value: metrics.missingLenders, sub: "needs data", tone: "rose", filter: "missing" as StatusFilter },
-          { key: "due", label: "Due for Review", value: metrics.dueLenders, sub: "6+ months old", tone: "amber", filter: "due" as StatusFilter },
-          { key: "api", label: "API Connected", value: metrics.apiLenders, sub: "submit by API", tone: "sky", filter: "api" as StatusFilter },
+          { key: "missing", label: "Missing guidelines", value: metrics.missingLenders, sub: "needs data", tone: "rose", filter: "missing" as StatusFilter },
+          { key: "due", label: "Due for review", value: metrics.dueLenders, sub: "6+ months old", tone: "amber", filter: "due" as StatusFilter },
+          { key: "api", label: "API connected", value: metrics.apiLenders, sub: "submit by API", tone: "sky", filter: "api" as StatusFilter },
         ]).map(tile => {
           const active = statusFilter === tile.filter && tile.filter !== "all";
-          const toneRing: Record<string, string> = {
-            slate: "hover:border-slate-300",
-            emerald: active ? "border-emerald-400 ring-2 ring-emerald-100" : "hover:border-emerald-300",
-            rose: active ? "border-rose-400 ring-2 ring-rose-100" : "hover:border-rose-300",
-            amber: active ? "border-amber-400 ring-2 ring-amber-100" : "hover:border-amber-300",
-            sky: active ? "border-sky-400 ring-2 ring-sky-100" : "hover:border-sky-300",
-          };
-          const toneText: Record<string, string> = {
-            slate: "text-slate-900",
-            emerald: "text-emerald-600",
-            rose: metrics.missingLenders > 0 ? "text-rose-600" : "text-slate-400",
-            amber: metrics.dueLenders > 0 ? "text-amber-600" : "text-slate-400",
-            sky: metrics.apiLenders > 0 ? "text-sky-600" : "text-slate-400",
+          // Numbers stay navy; only a non-zero "needs attention" count gets a dot.
+          const toneDot: Record<string, string | null> = {
+            slate: null,
+            emerald: null,
+            rose: metrics.missingLenders > 0 ? "bg-amber-500" : null,
+            amber: metrics.dueLenders > 0 ? "bg-amber-500" : null,
+            sky: null,
           };
           const isFilterTile = tile.filter !== "all";
           return (
@@ -796,11 +790,14 @@ export default function LenderGuidelinesManager() {
               key={tile.key}
               type="button"
               onClick={() => isFilterTile && setStatusFilter(active ? "all" : tile.filter)}
-              className={`text-left bg-white border border-slate-200 rounded-xl px-4 py-3 transition-all ${toneRing[tile.tone]} ${isFilterTile ? "cursor-pointer" : "cursor-default"}`}
+              className={`text-left bg-white border rounded-xl px-4 py-3 transition-colors ${active ? "border-cb-navy ring-1 ring-cb-navy" : "border-slate-200"} ${isFilterTile ? "cursor-pointer hover:border-slate-300" : "cursor-default"}`}
             >
-              <div className={`text-2xl font-black tabular-nums ${toneText[tile.tone]}`}>{tile.value}</div>
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mt-0.5">{tile.label}</div>
-              <div className="text-[10px] font-mono text-slate-400 mt-0.5">{tile.sub}</div>
+              <div className="text-2xl font-semibold tabular-nums text-cb-navy">{tile.value}</div>
+              <div className="flex items-center gap-1.5 text-sm text-slate-600 mt-0.5">
+                {toneDot[tile.tone] && <span className={`h-1.5 w-1.5 rounded-full ${toneDot[tile.tone]}`} aria-hidden />}
+                {tile.label}
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">{tile.sub}</div>
             </button>
           );
         })}
@@ -808,14 +805,14 @@ export default function LenderGuidelinesManager() {
 
       {statusFilter !== "all" && (
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-mono text-slate-500">
-            Filtered by <span className="font-bold text-slate-700">{statusFilter === "api" ? "API connected" : statusFilter}</span> · {groupedLenders.length} shown
+          <span className="text-slate-500">
+            Filtered by <span className="font-medium text-slate-700">{statusFilter === "api" ? "API connected" : statusFilter}</span> · <span className="tabular-nums">{groupedLenders.length}</span> shown
           </span>
           <button
             onClick={() => setStatusFilter("all")}
-            className="font-mono text-emerald-600 hover:text-emerald-700 underline"
+            className="text-slate-600 hover:text-cb-navy underline"
           >
-            clear
+            Clear
           </button>
         </div>
       )}
@@ -824,9 +821,9 @@ export default function LenderGuidelinesManager() {
       <div className="flex-1 overflow-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-8">
           {loading ? (
-            <div className="col-span-full py-12 text-center text-slate-500 animate-pulse font-mono">Loading Guidelines...</div>
+            <div className="col-span-full py-12 text-center text-sm text-slate-500">Loading guidelines…</div>
           ) : groupedLenders.length === 0 ? (
-            <div className="col-span-full py-12 text-center text-slate-500 border border-dashed border-slate-200 rounded-xl">No lenders found.</div>
+            <div className="col-span-full py-12 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">No lenders found</div>
           ) : (
             groupedLenders.map(group => {
               const review = groupReview(group);
@@ -835,24 +832,22 @@ export default function LenderGuidelinesManager() {
               return (
               <div
                 key={group.name}
-                className={`bg-white border rounded-xl p-4 flex flex-col justify-between transition-all group border-l-4 ${
-                  isComplete
-                    ? "border-slate-200 border-l-emerald-400 hover:border-slate-400"
-                    : "border-slate-200 border-l-rose-400 hover:border-rose-300"
-                }`}
+                className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col justify-between transition-colors group hover:border-slate-300"
               >
                 <div>
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-slate-900 font-semibold truncate" title={group.name}>{group.name}</h3>
+                      <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
+                        <h3 className="text-cb-navy font-semibold truncate" title={group.name}>{group.name}</h3>
                         {isComplete ? (
-                          <span className="flex-shrink-0 text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">
+                          <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs text-cb-emerald700">
+                            <span className="h-1.5 w-1.5 rounded-full bg-cb-mint" aria-hidden />
                             Complete
                           </span>
                         ) : (
-                          <span className="flex-shrink-0 text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">
-                            {group.programs.length - completeCount} missing
+                          <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs text-amber-700">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
+                            <span className="tabular-nums">{group.programs.length - completeCount}</span> missing
                           </span>
                         )}
                         {connectedLender(connectedLenders, group.name) && (
@@ -860,9 +855,9 @@ export default function LenderGuidelinesManager() {
                             type="button"
                             onClick={() => setApiActivityLender(connectedLender(connectedLenders, group.name))}
                             title="Deals can be submitted to this lender directly by API — click to see the deals sent and their status"
-                            className="flex-shrink-0 text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 hover:bg-sky-200 transition-colors"
+                            className="flex-shrink-0 text-xs text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-cb-navy hover:decoration-cb-navy transition-colors"
                           >
-                            ⚡ API deals
+                            API deals
                           </button>
                         )}
                       </div>
@@ -871,57 +866,55 @@ export default function LenderGuidelinesManager() {
                           <span
                             key={p.id}
                             title={programComplete(p) ? undefined : "No underwriting thresholds set — shows as Incomplete in Lender Match"}
-                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                              programComplete(p)
-                                ? "text-emerald-500 bg-emerald-400/10 border-emerald-400/20"
-                                : "text-rose-500 bg-rose-400/10 border-rose-400/30"
-                            }`}
+                            className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-700"
                           >
+                            {!programComplete(p) && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />}
                             {programLabel(p)}
                           </span>
                         ))}
                       </div>
                     </div>
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-                      <button onClick={() => startEditing(group)} className="p-1.5 text-slate-500 hover:text-emerald-500 transition-colors">
+                      <button onClick={() => startEditing(group)} className="p-1.5 text-slate-500 hover:text-cb-navy transition-colors">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-5M16.242 5.242a2.828 2.828 0 114 4L11.828 15.172a4 4 0 01-1.414.942l-2.829.942.942-2.828a4 4 0 01.942-1.414l7.409-7.409z" /></svg>
                       </button>
-                      <button onClick={() => setLenderToDelete(group.name)} className="p-1.5 text-slate-500 hover:text-rose-600 transition-colors">
+                      <button onClick={() => setLenderToDelete(group.name)} className="p-1.5 text-slate-500 hover:text-red-600 transition-colors">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                       </button>
                     </div>
                   </div>
 
                   {/* Summary of first program or combined summary */}
-                  <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-slate-500 font-mono">
-                    <div className="flex justify-between border-b border-slate-200 pb-1">
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-500">
+                    <div className="flex justify-between border-b border-slate-100 pb-1">
                       <span>Programs</span>
-                      <span className="text-slate-700">{group.programs.length}</span>
+                      <span className="text-slate-700 tabular-nums">{group.programs.length}</span>
                     </div>
-                    <div className="flex justify-between border-b border-slate-200 pb-1">
-                      <span>Primary Specialty</span>
-                      <span className="text-emerald-500">{group.programs[0]?.specialty || "—"}</span>
+                    <div className="flex justify-between border-b border-slate-100 pb-1">
+                      <span>Primary program</span>
+                      <span className="text-slate-700">{group.programs[0]?.specialty || "—"}</span>
                     </div>
                   </div>
 
                   {/* Review freshness — 6-month guideline check */}
                   <div className="mt-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-[11px] font-mono text-slate-500">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-xs text-slate-500">
                         Reviewed{" "}
                         {review.oldest
                           ? review.oldest.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                           : "—"}
                       </span>
                       {review.isDue && (
-                        <span className="text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-amber-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
                           Due
                         </span>
                       )}
                     </div>
                     <button
                       onClick={() => markGroupReviewed(group.name)}
-                      className="text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 whitespace-nowrap"
+                      className="text-xs font-medium text-slate-600 hover:text-cb-navy whitespace-nowrap transition-colors"
                     >
                       Mark reviewed
                     </button>
@@ -937,11 +930,11 @@ export default function LenderGuidelinesManager() {
       {/* Editor Modal */}
       {editingGroup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-2xl">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="bg-white border border-slate-200 rounded-xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col shadow-lg">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-white">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
-                  {editingGroup.originalName ? `Manage ${editingGroup.originalName}` : "New Lender Profile"}
+                <h2 className="text-lg font-semibold text-cb-navy">
+                  {editingGroup.originalName ? `Manage ${editingGroup.originalName}` : "New lender profile"}
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">Configure criteria for multiple programs</p>
               </div>
@@ -958,24 +951,24 @@ export default function LenderGuidelinesManager() {
               <div className="p-6 bg-slate-50 border-b border-slate-200 space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Lender Name</label>
+                    <label className="text-xs font-medium text-slate-600">Lender name</label>
                     <input
                       type="text"
                       value={editingGroup.lender_name}
                       onChange={e => setEditingGroup({ ...editingGroup, lender_name: e.target.value })}
-                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-emerald-400"
+                      className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-cb-navy"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Programs / Specialties (Select multiple)</label>
+                    <label className="text-xs font-medium text-slate-600">Programs (select any)</label>
                     <div className="flex flex-wrap gap-1.5 mt-1">
                       {specialty_options.map(spec => (
                         <button
                           key={spec}
                           onClick={() => toggleSpecialty(spec)}
-                          className={`px-2 py-1 text-[10px] font-mono rounded border transition-all ${editingGroup.programs[spec]
-                              ? "bg-emerald-400 border-emerald-400 text-white"
-                              : "bg-white border-slate-200 text-slate-500 hover:border-emerald-400"
+                          className={`px-2 py-1 text-xs rounded-md border transition-colors ${editingGroup.programs[spec]
+                              ? "bg-cb-navy border-cb-navy text-white"
+                              : "bg-white border-slate-200 text-slate-600 hover:border-slate-300"
                             }`}
                         >
                           {spec}
@@ -999,30 +992,31 @@ export default function LenderGuidelinesManager() {
                         // siblings, so both stay keyboard-reachable.
                         <div
                           key={spec}
-                          className={`flex items-center border-b-2 transition-all ${isActive
-                              ? "border-emerald-400"
+                          className={`flex items-center border-b-2 transition-colors ${isActive
+                              ? "border-cb-navy"
                               : "border-transparent"
                             }`}
                         >
                           <button
                             onClick={() => setEditingGroup({ ...editingGroup, activeSpecialty: spec })}
-                            className={`pl-4 py-2 text-xs font-bold uppercase tracking-widest transition-all ${canRemove ? "pr-1" : "pr-4"
+                            className={`pl-4 py-2 text-sm font-medium transition-colors ${canRemove ? "pr-1" : "pr-4"
                               } ${isActive
-                                ? "text-emerald-500"
+                                ? "text-cb-navy"
                                 : isLegacy
-                                  ? "text-amber-600 hover:text-amber-700"
+                                  ? "text-amber-700 hover:text-amber-800"
                                   : "text-slate-500 hover:text-slate-700"
                               }`}
                             title={isLegacy ? "Legacy program with no product tag — retag or remove it" : undefined}
                           >
                             {spec}
                             {isLegacy && (
-                              <span className="ml-1.5 text-[9px] font-mono text-amber-600 bg-amber-400/10 rounded px-1 py-0.5 align-middle normal-case tracking-normal">
+                              <span className="ml-1.5 inline-flex items-center gap-1 text-xs font-normal text-amber-700 align-middle">
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden />
                                 untagged
                               </span>
                             )}
                             {tierCount > 1 && (
-                              <span className="ml-1.5 text-[9px] font-mono text-emerald-500 bg-emerald-400/10 rounded px-1 py-0.5 align-middle">
+                              <span className="ml-1.5 text-xs font-normal text-slate-500 tabular-nums align-middle">
                                 {tierCount} tiers
                               </span>
                             )}
@@ -1033,7 +1027,7 @@ export default function LenderGuidelinesManager() {
                               onClick={() => setProgramToRemove(spec)}
                               aria-label={`Remove ${spec} program`}
                               title={`Remove ${spec} program`}
-                              className="pr-3 pl-1 py-2 text-slate-300 hover:text-rose-500 transition-colors leading-none text-sm"
+                              className="pr-3 pl-1 py-2 text-slate-400 hover:text-red-500 transition-colors leading-none text-sm"
                             >
                               ×
                             </button>
@@ -1048,10 +1042,10 @@ export default function LenderGuidelinesManager() {
                     <div className="flex items-center gap-2 px-4 py-1">
                       <select
                         onChange={(e) => copyGuidelinesFrom(e.target.value)}
-                        className="bg-white border border-slate-200 rounded px-2 py-1 text-[10px] text-slate-500 outline-none hover:border-emerald-400 transition-all"
+                        className="bg-white border border-slate-200 rounded-md px-2 py-1 text-xs text-slate-600 outline-none hover:border-slate-300 transition-colors"
                         value=""
                       >
-                        <option value="" disabled>Copy guidelines from...</option>
+                        <option value="" disabled>Copy guidelines from…</option>
                         {Object.keys(editingGroup.programs)
                           .filter(s => s !== editingGroup.activeSpecialty)
                           .map(s => {
@@ -1074,11 +1068,11 @@ export default function LenderGuidelinesManager() {
                 {activeTiers.length > 0 ? (
                   <section>
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-sm font-bold text-emerald-500 uppercase tracking-widest">
-                        {editingGroup.activeSpecialty} Qualification Thresholds
+                      <h3 className="text-sm font-semibold text-cb-navy">
+                        {editingGroup.activeSpecialty} qualification thresholds
                       </h3>
                       {Object.keys(editingGroup.programs).length > 1 && (
-                        <span className="text-[10px] text-slate-500 font-mono italic">Settings apply only to this tab</span>
+                        <span className="text-xs text-slate-500">Settings apply only to this tab</span>
                       )}
                     </div>
 
@@ -1086,12 +1080,12 @@ export default function LenderGuidelinesManager() {
                       {activeTiers.map((tier, tierIdx) => (
                         <div
                           key={tierIdx}
-                          className={isMultiTier ? "rounded-xl border border-slate-200 p-5 bg-slate-50/40" : ""}
+                          className={isMultiTier ? "rounded-xl border border-slate-200 p-5 bg-white" : ""}
                         >
                           {isMultiTier && (
                             <div className="flex items-center justify-between mb-4 gap-3">
                               <div className="flex items-center gap-2">
-                                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                                <span className="text-sm font-medium text-slate-700">
                                   Tier {tierIdx + 1}
                                 </span>
                                 <input
@@ -1099,12 +1093,12 @@ export default function LenderGuidelinesManager() {
                                   value={tier.tier_label ?? ""}
                                   onChange={e => setTierLabel(tierIdx, e.target.value)}
                                   placeholder={`Tier ${tierIdx + 1}`}
-                                  className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:border-emerald-400 w-44"
+                                  className="bg-white border border-slate-200 rounded-lg px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:border-cb-navy w-44"
                                 />
                               </div>
                               <button
                                 onClick={() => removeTier(tierIdx)}
-                                className="text-[10px] font-mono uppercase tracking-wider text-slate-400 hover:text-rose-600 border border-slate-200 hover:border-rose-300 rounded px-2 py-1 transition-colors"
+                                className="text-xs text-slate-600 hover:text-red-600 bg-white border border-slate-200 hover:border-red-200 rounded-md px-2 py-1 transition-colors"
                               >
                                 Remove tier
                               </button>
@@ -1124,32 +1118,32 @@ export default function LenderGuidelinesManager() {
                         independently by Lender Match. */}
                     <button
                       onClick={addTier}
-                      className="mt-6 text-xs text-emerald-600 hover:text-emerald-700 font-mono border border-emerald-500/40 hover:border-emerald-500/70 rounded-lg px-4 py-2 transition-colors uppercase tracking-wider"
+                      className="mt-6 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:text-cb-navy rounded-lg px-4 py-2 transition-colors"
                     >
-                      + Add Tier
+                      + Add tier
                     </button>
                   </section>
                 ) : (
                   <div className="py-20 text-center">
-                    <p className="text-slate-500 font-mono">No active program selected.</p>
+                    <p className="text-sm text-slate-500">No active program selected</p>
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-end gap-3">
+            <div className="p-4 border-t border-slate-200 bg-white flex justify-end gap-3">
               <button
                 onClick={() => setEditingGroup(null)}
-                className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-slate-700 transition-all"
+                className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:border-slate-300 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg shadow-lg disabled:opacity-50 transition-all uppercase tracking-wider"
+                className="px-6 py-2 bg-cb-navy hover:bg-cb-navy/90 text-white text-sm font-medium rounded-lg disabled:opacity-50 transition-colors"
               >
-                {isSaving ? "Saving..." : "Save All Programs"}
+                {isSaving ? "Saving…" : "Save all programs"}
               </button>
             </div>
           </div>
