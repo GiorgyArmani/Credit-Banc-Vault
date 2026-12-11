@@ -5,7 +5,6 @@
 // Spec: docs/superpowers/specs/2026-10-14-partner-webinars-design.md
 
 import { redirect } from "next/navigation";
-import { MonitorPlay } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { listAllWebinars } from "@/lib/webinars";
 import { WebinarUploadForm } from "./_components/webinar-upload-form";
@@ -25,22 +24,17 @@ export default async function AdminWebinarsPage() {
   const { webinars, degraded } = await listAllWebinars();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 p-6">
-      <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cb-navy text-cb-mint">
-          <MonitorPlay className="h-5 w-5" />
-        </span>
-        <div>
-          <h1 className="font-headline text-2xl font-extrabold tracking-tight">Webinars</h1>
-          <p className="text-sm text-cb-gray">
-            Recordings of live sessions. Every published video is visible to Tier 1 and Tier 2
-            referral partners.
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-6 p-6">
+      <header>
+        <h1 className="text-2xl font-semibold text-cb-navy">Webinars</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Recordings of live sessions: every published video is visible to Tier 1 and Tier 2
+          referral partners
+        </p>
+      </header>
       <WebinarUploadForm />
       {degraded && (
-        <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
           Couldn&apos;t load the webinar library in full — refresh the page. Partners may see the same
           problem.
         </p>

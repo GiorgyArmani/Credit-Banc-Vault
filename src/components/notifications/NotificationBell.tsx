@@ -85,9 +85,18 @@ export function NotificationBell({ clientBasePath }: NotificationBellProps = {})
 
     useEffect(() => {
         load_notifications();
-        // Set up a basic interval for refreshing (could be replaced with real-time later if needed)
-        const interval = setInterval(load_notifications, 60000);
-        return () => clearInterval(interval);
+        // Background tabs don't poll (they were most of the DB load); catch up on return.
+        const interval = setInterval(() => {
+            if (!document.hidden) load_notifications();
+        }, 60000);
+        const on_visible = () => {
+            if (!document.hidden) load_notifications();
+        };
+        document.addEventListener("visibilitychange", on_visible);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener("visibilitychange", on_visible);
+        };
     }, []);
 
     const handle_mark_as_read = async (id: string, e: React.MouseEvent) => {

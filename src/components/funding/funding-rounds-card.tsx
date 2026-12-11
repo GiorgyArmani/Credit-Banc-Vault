@@ -109,6 +109,8 @@ export function FundingRoundsCard({
   const [loan_types, set_loan_types] = useState<string[]>([]);
   // Lender rows ticked to join the next round (ids of their latest assignment).
   const [carry_ids, set_carry_ids] = useState<Set<string>>(new Set());
+  // Lender row being closed out as declined from a past round.
+  const [declining_id, set_declining_id] = useState<string | null>(null);
   // Built-in loan types plus any added on the Loan Types page.
   const { loanTypes: loan_type_options } = useDocumentPackages();
 
@@ -116,6 +118,26 @@ export function FundingRoundsCard({
     set_loan_types((prev) =>
       prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
+  }
+
+  // A past round's unanswered lender is dead weight: the working list only
+  // shows the current round, so this is the one place it can be closed out.
+  async function mark_declined(id: string) {
+    set_declining_id(id);
+    try {
+      const res = await fetch(`/api/lender-assignments/${id}/response`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "declined_by_lender" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "Could not mark the lender declined.");
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not mark the lender declined.");
+    } finally {
+      set_declining_id(null);
+    }
   }
 
   const load = useCallback(async () => {
@@ -279,6 +301,9 @@ export function FundingRoundsCard({
             {deals.map((d, idx) => {
               // deals are newest-first; round 1 is the last element.
               const round_no = deals.length - idx;
+              // Only the newest round is worked; an older one's open
+              // submissions can no longer be answered from the file.
+              const round_closed = idx > 0;
               const funded = !!d.funded_at;
               const round_lenders = lender_groups.get(d.id) ?? [];
               const is_open = expanded_round === d.id;
@@ -360,8 +385,9 @@ export function FundingRoundsCard({
                           // Awaiting: how long it has been out. Answered: how
                           // long it took. Both are what the spreadsheet's date
                           // columns were actually for.
+                          const unanswered_closed = round_closed && status === "submitted";
                           const waiting =
-                            status === "submitted" ? days_between(l.submitted_at, null) : null;
+                            status === "submitted" && !unanswered_closed ? days_between(l.submitted_at, null) : null;
                           const turnaround =
                             l.responded_at ? days_between(l.submitted_at, l.responded_at) : null;
                           const note = noteSnippet(l.response_notes, 160);
@@ -393,8 +419,20 @@ export function FundingRoundsCard({
                                 >
                                   {l.admin_review === "rejected"
                                     ? "Removed"
-                                    : LENDER_STATUS_LABEL[status] ?? status}
+                                    : unanswered_closed
+                                      ? "No answer — round closed"
+                                      : LENDER_STATUS_LABEL[status] ?? status}
                                 </span>
+                                {unanswered_closed && canStartRound && l.admin_review !== "rejected" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => mark_declined(l.id)}
+                                    disabled={declining_id !== null}
+                                    className="text-[10px] font-bold text-amber-800 underline underline-offset-2 hover:text-amber-900 disabled:opacity-50"
+                                  >
+                                    {declining_id === l.id ? "Saving…" : "Mark declined"}
+                                  </button>
+                                )}
                               </div>
                               {note && (
                                 <p className="mt-1 text-[11px] leading-relaxed text-slate-600">

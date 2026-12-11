@@ -3,15 +3,17 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import {
-  ChevronsLeft,
-  ChevronsRight,
-  BookCheck,
-  Users,
-  LayoutGrid,
-} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import clsx from 'clsx'
+import {
+  SIDEBAR_FOCUS,
+  SidebarBrand,
+  SidebarCollapseToggle,
+  SidebarLink,
+  SidebarOverlay,
+  SidebarSignOut,
+  sidebarAsideClass,
+} from '@/components/layout/sidebar-parts'
 
 type SidebarProps = {
   mobileOpen?: boolean
@@ -58,111 +60,72 @@ export function Sidebar({
     ...extraNavItems.map(i => ({ ...i, icon: i.icon ?? 'group' })),
   ]
 
+  // Exact match for Dashboard (every other href starts with it); prefix match
+  // for the rest so a client file still lights up "Clients".
+  const homeHref = dashboardHref ?? basePath
+  const isActive = (href: string) =>
+    href === homeHref ? pathname === href : pathname === href || !!pathname?.startsWith(`${href}/`)
+
   return (
     <>
-      {/* Overlay (mobile) */}
-      <div
-        className={`fixed inset-0 z-40 bg-emerald-950/40 backdrop-blur-sm transition-opacity md:hidden ${mobileOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        onClick={onMobileClose}
-      />
+      <SidebarOverlay open={mobileOpen} onClose={onMobileClose} />
 
-      {/* Sidebar */}
-      <aside
-        aria-label="Sidebar navigation"
-        className={[
-          // transition-transform, NOT transition-all: the mobile drawer still
-          // slides in, but the collapse/expand width snaps. Animating the width
-          // meant the expanded labels spent 300ms laid out inside an 80px box,
-          // wrapping onto several lines before the width caught up.
-          'fixed left-0 top-0 z-50 flex h-dvh md:h-screen w-64 flex-col bg-emerald-950 dark:bg-slate-950 text-emerald-50 dark:text-emerald-400 border-r border-white/5 shadow-2xl transition-transform duration-300 ease-in-out overflow-y-auto overflow-x-hidden',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full',
-          'md:translate-x-0',
-          collapsed ? 'md:w-20' : 'md:w-64',
-        ].join(' ')}
-      >
-        {/* Branding */}
-        <div className={clsx('py-8 mb-4', collapsed ? 'px-0 flex justify-center' : 'px-6')}>
-          {collapsed ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/cb-logo.png" alt="Credit Banc" className="w-10 h-10 max-w-none shrink-0" />
-          ) : (
-            <div className="transition-all duration-300">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/CBLOGOWHITE.png" alt="Credit Banc" className="h-8 w-auto" />
-            </div>
-          )}
-        </div>
+      <aside aria-label="Sidebar navigation" className={sidebarAsideClass(mobileOpen, collapsed, 'w-64')}>
+        <SidebarBrand collapsed={collapsed} onClose={onMobileClose} />
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 px-3">
-          {navItems.map(({ href, label, icon: iconName }) => {
-            const active = pathname === href
+        <nav className="flex-1 px-3">
+          <ul className="space-y-1">
+            {navItems.map(({ href, label, icon }) => (
+              <li key={href}>
+                <SidebarLink
+                  href={href}
+                  label={label}
+                  icon={<span className="material-symbols-outlined !text-[20px]">{icon}</span>}
+                  active={isActive(href)}
+                  collapsed={collapsed}
+                  onClick={onMobileClose}
+                />
+              </li>
+            ))}
+          </ul>
 
-            return (
-              <Link href={href} key={href} onClick={onMobileClose} title={collapsed ? label : undefined}>
-                <div className={clsx(
-                  'flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 cursor-pointer active:scale-95 transform',
-                  active
-                    ? 'bg-gradient-to-br from-emerald-800 to-emerald-700 text-white shadow-lg shadow-emerald-950/40'
-                    : 'text-emerald-200/70 hover:text-white hover:bg-emerald-900/50'
-                )}>
-                  <span className="material-symbols-outlined">{iconName}</span>
-                  {!collapsed && <span className="font-manrope text-sm font-medium">{label}</span>}
-                </div>
-              </Link>
-            )
-          })}
-
-          <div className="pt-4 px-3">
-            <Link href={`${basePath}/clients/new`}>
-              <button className={clsx(
-                "w-full editorial-gradient text-white rounded-xl py-3 px-4 font-bold shadow-lg shadow-primary/20 flex items-center justify-center gap-2 active:scale-95 transition-transform",
-                collapsed ? "px-0" : ""
-              )}>
-                <span className="material-symbols-outlined text-lg">add</span>
-                {!collapsed && <span>New Funding</span>}
-              </button>
+          <div className="mt-6 space-y-2 border-t border-white/10 pt-6">
+            <Link
+              href={`${basePath}/clients/new`}
+              onClick={onMobileClose}
+              title={collapsed ? 'New funding' : undefined}
+              className={clsx(
+                'flex h-10 items-center justify-center gap-2 rounded-lg bg-cb-mint px-3 text-sm font-semibold text-cb-navy transition-colors hover:bg-cb-mint/90',
+                SIDEBAR_FOCUS
+              )}
+            >
+              <span aria-hidden className="material-symbols-outlined !text-[20px]">add</span>
+              <span className={clsx(collapsed && 'md:sr-only')}>New funding</span>
             </Link>
-            <Link href={`${basePath}/clients/new/speed`}>
-              <button className={clsx(
-                "w-full mt-2 border-2 border-white/20 text-white rounded-xl py-3 px-4 font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform hover:bg-white/10",
-                collapsed ? "px-0" : ""
-              )}>
-                <span className="material-symbols-outlined text-lg">bolt</span>
-                {!collapsed && <span>Fast Funding</span>}
-              </button>
+            <Link
+              href={`${basePath}/clients/new/speed`}
+              onClick={onMobileClose}
+              title={collapsed ? 'Fast funding' : undefined}
+              className={clsx(
+                'flex h-10 items-center justify-center gap-2 rounded-lg border border-white/15 px-3 text-sm font-medium text-white transition-colors hover:bg-white/5',
+                SIDEBAR_FOCUS
+              )}
+            >
+              <span aria-hidden className="material-symbols-outlined !text-[20px]">bolt</span>
+              <span className={clsx(collapsed && 'md:sr-only')}>Fast funding</span>
             </Link>
           </div>
         </nav>
 
-        {/* Footer */}
-        <footer className="pt-6 border-t border-emerald-900/30 px-3 pb-8">
-
-          <div
-            onClick={handleSignOut}
-            className="text-emerald-200/70 hover:text-white px-4 py-3 rounded-xl hover:bg-emerald-900/50 transition-all duration-200 cursor-pointer active:scale-95 transform flex items-center gap-3"
-          >
-            <span className="material-symbols-outlined">logout</span>
-            {!collapsed && <span className="font-manrope text-sm font-medium">Sign Out</span>}
-          </div>
-        </footer>
+        <SidebarSignOut collapsed={collapsed} onSignOut={handleSignOut} />
       </aside>
 
-      {/* Toggle Button (Desktop Only) */}
-      <button
-        onClick={() => {
-          const next = !collapsed
-          onToggleCollapsed?.()
-          localStorage.setItem('sidebar_collapsed', next ? '1' : '0')
-        }}
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="hidden md:flex fixed z-50 h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-xl shadow-emerald-500/20 hover:bg-emerald-600 transition-[transform,background-color] duration-150 ease-out active:scale-90"
-        style={{ bottom: 100, left: collapsed ? 60 : 236 }}
-        title={collapsed ? 'Expand' : 'Collapse'}
-      >
-        {collapsed ? <ChevronsRight className="h-5 w-5" /> : <ChevronsLeft className="h-5 w-5" />}
-      </button>
+      <SidebarCollapseToggle
+        collapsed={collapsed}
+        expandedWidth={256}
+        storageKey="sidebar_collapsed"
+        onToggle={onToggleCollapsed}
+      />
     </>
   )
 }

@@ -14,7 +14,9 @@ export async function fetchNotifications() {
             .from("in_app_notifications")
             .select("*")
             .eq("user_id", user.id)
-            .order("created_at", { ascending: false });
+            .order("created_at", { ascending: false })
+            // shortcut: unread badge counts only these rows; the bell shows "9+" so 50 is plenty.
+            .limit(50);
 
         if (error) throw error;
 

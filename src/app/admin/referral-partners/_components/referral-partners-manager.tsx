@@ -18,6 +18,8 @@ import {
   Trash2,
   Briefcase,
   FileCheck2,
+  Power,
+  Download,
 } from "lucide-react";
 import { BulkOnboarding } from "./bulk-onboarding";
 import { FilePreviewModal } from "@/components/file-preview-modal";
@@ -185,6 +187,34 @@ function referralUrl(marketingUrl: string, slug: string) {
   return `${marketingUrl}/referral-partner?referral_partner=${encodeURIComponent(slug)}`;
 }
 
+// One recipe per control so the page has one look: navy ink, hairlines, mint focus.
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2";
+const INPUT =
+  "w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-cb-navy placeholder:text-slate-400 focus:border-cb-emerald600 focus:outline-none focus:ring-2 focus:ring-cb-mint/30 disabled:bg-slate-50";
+const LABEL = "mb-1.5 block text-sm font-medium text-slate-700";
+const BTN = `inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} bg-cb-navy text-white hover:bg-cb-navy/90`;
+const BTN_SECONDARY = `${BTN} border border-black/10 bg-white text-cb-navy hover:bg-slate-50`;
+const BTN_GHOST = `${BTN} text-slate-600 hover:bg-black/5 hover:text-cb-navy`;
+const BTN_DANGER_GHOST = `${BTN} text-red-700 hover:bg-red-50`;
+const ICON_BTN = `inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-black/5 hover:text-cb-navy disabled:opacity-50 ${FOCUS}`;
+
+/** The signature: one dot per partner, same meaning everywhere on the page. */
+const ACTIVITY_DOT: Record<Activity, string> = {
+  sending: "bg-cb-mint",
+  stale: "bg-amber-400",
+  never: "bg-slate-300",
+};
+const ACTIVITIES: Activity[] = ["sending", "stale", "never"];
+
+const MORE_FILTERS: [Filter, string][] = [
+  ["not-accepted", "Invite not accepted"],
+  ["portal", "Invited to the portal"],
+  ["no-link", "No referral link"],
+  ["no-commission", "Sending, no commission set"],
+];
+
 function commissionLabel(r: PartnerRow): string {
   if (!r.commission_type || r.commission_value === null) return "Not set";
   return r.commission_type === "percent"
@@ -300,9 +330,13 @@ export function ReferralPartnersManager({
   function handleAdd(andInvite = false, withDealDesk = false) {
     const name = newName.replace(/\s+/g, " ").trim();
     const email = newEmail.trim().toLowerCase();
-    if (!name) return;
+    // Buttons stay enabled; an incomplete form gets an error, never a dead button.
+    if (!name) {
+      setError("Enter the partner's name");
+      return;
+    }
     if (andInvite && !email) {
-      setError("An email is required to invite a partner.");
+      setError("Add an email to invite this partner");
       return;
     }
     setError(null);
@@ -336,7 +370,7 @@ export function ReferralPartnersManager({
           );
         }
       } else {
-        setNotice(`${stored} created.`);
+        setNotice(`${stored} created`);
       }
 
       const now = new Date().toISOString();
@@ -506,7 +540,7 @@ export function ReferralPartnersManager({
       setRows((prev) => prev.filter((x) => x.id !== r.id));
       setExpandedId(null);
       setConfirmingDeleteId(null);
-      setNotice(`Deleted ${res.name || r.name}.`);
+      setNotice(`Deleted ${res.name || r.name}`);
     });
   }
 
@@ -521,8 +555,54 @@ export function ReferralPartnersManager({
     }
   }
 
+  const isMoreFilter = MORE_FILTERS.some(([k]) => k === filter);
+
   return (
-    <div className="max-w-5xl">
+    <div>
+      {/* Activity at a glance: the numbers this page exists to chase. */}
+      <section
+        aria-label="Partner activity"
+        className="mb-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <dl className="flex flex-wrap gap-x-12 gap-y-4">
+            {ACTIVITIES.map((a) => (
+              <div key={a}>
+                <dt className="flex items-center gap-2 text-sm text-slate-600">
+                  <span aria-hidden className={`h-2 w-2 rounded-full ${ACTIVITY_DOT[a]}`} />
+                  {ACTIVITY_LABEL[a]}
+                </dt>
+                <dd className="mt-1 font-headline text-3xl font-semibold tabular-nums text-cb-navy">
+                  {activityCounts[a]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-sm tabular-nums text-slate-500">
+            {rows.length} partners · {activeCount} active · {notAcceptedCount} haven&apos;t
+            accepted their invite
+          </p>
+        </div>
+        <div
+          role="img"
+          aria-label={`${activityCounts.sending} sending, ${activityCounts.stale} stale, ${activityCounts.never} never sent`}
+          className="mt-5 flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100"
+        >
+          {ACTIVITIES.map((a) =>
+            activityCounts[a] > 0 ? (
+              <span
+                key={a}
+                className={ACTIVITY_DOT[a]}
+                style={{ width: `${(activityCounts[a] / Math.max(1, rows.length)) * 100}%` }}
+              />
+            ) : null
+          )}
+        </div>
+        <p className="mt-2 text-xs text-slate-500">
+          Sending means a deal in the Vault in the last {STALE_DAYS} days
+        </p>
+      </section>
+
       <BulkOnboarding
         onInvited={(ids, { withDealDesk }) => {
           const now = new Date().toISOString();
@@ -549,62 +629,56 @@ export function ReferralPartnersManager({
           splitting them left half-configured partners who couldn't be invited.
           Email stays optional: attribution-only entries (ACG, Linkedin) never
           get a login. */}
-      <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAdd(false)}
-            placeholder="Partner name…"
-            className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-          />
-          <input
-            type="email"
-            value={newEmail}
-            onChange={(e) => setNewEmail(e.target.value)}
-            onKeyDown={(e) =>
-              e.key === "Enter" && handleAdd(Boolean(newEmail.trim()))
-            }
-            placeholder="Email (optional — required to invite)"
-            className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-          />
+      <section
+        aria-labelledby="add-partner-heading"
+        className="mb-6 rounded-2xl border border-black/5 bg-white p-5 sm:p-6"
+      >
+        <h2 id="add-partner-heading" className="text-base font-semibold text-cb-navy">
+          Add a partner
+        </h2>
+        <p className="mt-0.5 text-sm text-slate-500">
+          Their referral link name is generated for you and can be edited on their row
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className={LABEL}>Name</span>
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAdd(Boolean(newEmail.trim()))}
+              placeholder="Jane Doe"
+              autoComplete="off"
+              className={INPUT}
+            />
+          </label>
+          <label className="block">
+            <span className={LABEL}>
+              Email <span className="font-normal text-slate-500">· needed to invite</span>
+            </span>
+            <input
+              type="email"
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAdd(Boolean(newEmail.trim()))}
+              placeholder="jane@firm.com"
+              autoComplete="off"
+              className={INPUT}
+            />
+          </label>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 mt-2">
-          <button
-            type="button"
-            onClick={() => handleAdd(false)}
-            disabled={isPending || !newName.trim()}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
-          >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Plus className="h-4 w-4" />
-            )}
-            Add
-          </button>
-
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => handleAdd(true)}
-            disabled={isPending || !newName.trim() || !newEmail.trim()}
-            title={
-              newEmail.trim()
-                ? "Create, then invite to the vault as Tier 1 (sends referrals)"
-                : "Add an email to invite"
-            }
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
+            disabled={isPending}
+            title="Create, then invite to the vault as Tier 1 (sends referrals)"
+            className={BTN_PRIMARY}
           >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Mail className="h-4 w-4" />
-            )}
-            Add &amp; invite as Tier 1
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+            Add and invite as Tier 1
           </button>
-
           {/* The same thing, for the partner we already know will submit deals.
               Separate button rather than a checkbox: it is a different KIND of
               partner, it grants client access, and it should read as its own
@@ -612,89 +686,126 @@ export function ReferralPartnersManager({
           <button
             type="button"
             onClick={() => handleAdd(true, true)}
-            disabled={isPending || !newName.trim() || !newEmail.trim()}
-            title={
-              newEmail.trim()
-                ? "Create and invite to the vault as Tier 2 (submits deals) — they sign a W-9 and add a voided check first"
-                : "Add an email to invite"
-            }
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-xl transition-colors disabled:opacity-50"
+            disabled={isPending}
+            title="Create and invite as Tier 2 (submits deals). They sign a W-9 and add a voided check first"
+            className={BTN_SECONDARY}
           >
-            {isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Briefcase className="h-4 w-4" />
-            )}
-            Add &amp; invite as Tier 2
+            <Briefcase className="h-4 w-4" />
+            Add and invite as Tier 2
           </button>
-
-          <span className="text-[11px] text-slate-400">
-            A link name is generated automatically — edit it on the row.
-          </span>
+          <button
+            type="button"
+            onClick={() => handleAdd(false)}
+            disabled={isPending}
+            className={BTN_GHOST}
+          >
+            <Plus className="h-4 w-4" />
+            Add without inviting
+          </button>
         </div>
-      </div>
+      </section>
 
-      {error && <p className="mb-3 text-sm font-semibold text-red-600">{error}</p>}
-      {notice && <p className="mb-3 text-sm font-semibold text-emerald-600">{notice}</p>}
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p role="status" className="mb-4 rounded-lg border border-cb-mint/40 bg-cb-mint/10 px-3.5 py-2.5 text-sm text-cb-emerald800">
+          {notice}
+        </p>
+      )}
 
-      {/* Search + filters */}
-      <div className="flex flex-col sm:flex-row gap-2 mb-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+      {/* Toolbar */}
+      <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+        <div className="relative lg:w-64">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          />
+          {/* autoComplete off: Chrome used to autofill this box invisibly and
+              the list read "No partners found" with 144 partners loaded. */}
           <input
-            type="text"
+            type="search"
+            name="partner-search"
+            autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search name, link, email or firm…"
-            className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none"
+            placeholder="Search name, link, email or firm"
+            aria-label="Search partners"
+            className={`${INPUT} pl-9`}
           />
         </div>
-        <div className="flex flex-wrap gap-1">
+
+        <div
+          role="group"
+          aria-label="Activity"
+          className="inline-flex w-fit rounded-lg border border-black/10 bg-white p-0.5"
+        >
           {(
             [
               ["all", "All", "Every partner"],
               ["sending", "Sending", `Sent a deal in the last ${STALE_DAYS} days`],
               ["stale", "Stale", `Sent deals before, nothing in ${STALE_DAYS}+ days`],
               ["never", "Never sent", "No deal in the Vault yet"],
-              ["not-accepted", "Not accepted", "Invited to the portal but never set a password"],
-              ["portal", "Invited", "Portal invite sent (accepted or not)"],
-              ["no-link", "No link", "No referral link yet"],
-              ["no-commission", "No commission", "Has sent deals but no commission terms set"],
             ] as [Filter, string, string][]
           ).map(([key, label, hint]) => (
             <button
               key={key}
+              type="button"
               title={hint}
+              aria-pressed={filter === key}
               onClick={() => setFilter(key)}
-              className={
-                filter === key
-                  ? "px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-900 text-white"
-                  : "px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800"
-              }
+              className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${FOCUS} ${
+                filter === key ? "bg-cb-navy text-white" : "text-slate-600 hover:text-cb-navy"
+              }`}
             >
               {label}
+              {key !== "all" && (
+                <span className="ml-1.5 tabular-nums opacity-70">
+                  {activityCounts[key as Activity]}
+                </span>
+              )}
             </button>
           ))}
+        </div>
+
+        <select
+          aria-label="More filters"
+          value={isMoreFilter ? filter : ""}
+          onChange={(e) => setFilter((e.target.value || "all") as Filter)}
+          className={`${INPUT} lg:w-52 ${isMoreFilter ? "border-cb-navy" : ""}`}
+        >
+          <option value="">More filters</option>
+          {MORE_FILTERS.map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Sort"
+          value={sortByLastDeal ? "quiet" : "name"}
+          onChange={(e) => setSortByLastDeal(e.target.value === "quiet")}
+          className={`${INPUT} lg:w-auto`}
+        >
+          <option value="name">Name A–Z</option>
+          <option value="quiet">Quietest first</option>
+        </select>
+
+        <div className="flex gap-1 lg:ml-auto">
           <button
-            onClick={() => setSortByLastDeal((v) => !v)}
-            aria-pressed={sortByLastDeal}
-            title="Partners who've been quiet longest come first"
-            className={
-              sortByLastDeal
-                ? "px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-900 text-white"
-                : "px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800"
-            }
-          >
-            Quietest first
-          </button>
-          <button
+            type="button"
             onClick={() => downloadPartnersCsv(filtered)}
             disabled={filtered.length === 0}
-            className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800 disabled:opacity-50"
+            className={BTN_GHOST}
           >
-            Export CSV
+            <Download className="h-4 w-4" />
+            CSV
           </button>
           <button
+            type="button"
             onClick={async () => {
               setExportingPdf(true);
               setError(null);
@@ -706,240 +817,281 @@ export function ReferralPartnersManager({
                 await downloadPartnersPdf(filtered, scope);
               } catch (err) {
                 console.error("[referral-partners] PDF export failed:", err);
-                setError("Couldn't generate the PDF — try again.");
+                setError("Couldn't generate the PDF. Try again");
               } finally {
                 setExportingPdf(false);
               }
             }}
             disabled={filtered.length === 0 || exportingPdf}
-            title="Call sheet grouped by sending / stale / never sent — uses the current search and filter"
-            className="px-3 py-2 text-[11px] font-bold uppercase tracking-wide rounded-xl bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-800 disabled:opacity-50"
+            title="Call sheet grouped by sending / stale / never sent, using the current search and filter"
+            className={BTN_GHOST}
           >
-            {exportingPdf ? "Building…" : "Export PDF"}
+            {exportingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            Call sheet PDF
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-        <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-          {activityCounts.sending} sending · {activityCounts.stale} stale ·{" "}
-          {activityCounts.never} never sent · {notAcceptedCount} haven&apos;t accepted invite ·{" "}
-          {activeCount} active · {rows.length} total
-        </p>
-        {filtered.length > 0 && (
-          <p className="text-[11px] font-semibold text-slate-400">
-            Showing {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} of{" "}
-            {filtered.length}
-            {filtered.length !== rows.length && " matching"}
-          </p>
-        )}
-      </div>
+      {/* Table */}
+      <div className="overflow-hidden rounded-2xl border border-black/5 bg-white">
+        <div className="hidden items-center gap-4 border-b border-black/5 bg-cb-cream px-4 py-2.5 text-xs font-medium text-slate-500 lg:flex">
+          <span className="flex-1 pl-11">Partner</span>
+          <span className="w-20 text-right">Referred</span>
+          <span className="w-16 text-right">Funded</span>
+          <span className="w-28">Last deal</span>
+          <span className="w-32">Commission</span>
+          <span className="w-28">Account</span>
+          <span className="w-40">
+            <span className="sr-only">Actions</span>
+          </span>
+        </div>
 
-      {/* List */}
-      <ul className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden bg-white">
-        {visible.map((r) => {
-          const expanded = expandedId === r.id;
-          return (
-            <li key={r.id}>
-              <div className="flex items-center justify-between gap-3 px-4 py-3">
-                {editingId === r.id ? (
-                  <div className="flex flex-1 items-center gap-2">
-                    <input
-                      autoFocus
-                      value={editingName}
-                      onChange={(e) => setEditingName(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleRename(r.id)}
-                      className="flex-1 px-3 py-1.5 border border-emerald-300 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
-                    />
-                    <button
-                      onClick={() => handleRename(r.id)}
-                      disabled={isPending}
-                      className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg"
-                      title="Save"
-                    >
-                      <Check className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setEditingId(null);
-                        setEditingName("");
-                      }}
-                      className="p-1.5 text-slate-400 hover:bg-slate-50 rounded-lg"
-                      title="Cancel"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => setExpandedId(expanded ? null : r.id)}
-                      className="flex flex-1 items-center gap-3 text-left min-w-0"
-                    >
-                      <ChevronDown
-                        className={
-                          expanded
-                            ? "h-4 w-4 text-slate-400 shrink-0 rotate-180 transition-transform"
-                            : "h-4 w-4 text-slate-300 shrink-0 transition-transform"
-                        }
+        <ul className="divide-y divide-black/5">
+          {visible.map((r) => {
+            const expanded = expandedId === r.id;
+            const activity = activityOf(r);
+            return (
+              <li key={r.id} className={expanded ? "bg-cb-cream/50" : undefined}>
+                <div className="flex items-center gap-4 px-4 py-3">
+                  {editingId === r.id ? (
+                    <div className="flex flex-1 items-center gap-2">
+                      <input
+                        autoFocus
+                        value={editingName}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && handleRename(r.id)}
+                        aria-label="Partner name"
+                        className={`${INPUT} max-w-md`}
                       />
-                      <span className="min-w-0">
+                      <button
+                        onClick={() => handleRename(r.id)}
+                        disabled={isPending}
+                        className={ICON_BTN}
+                        aria-label="Save name"
+                        title="Save"
+                      >
+                        <Check className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditingId(null);
+                          setEditingName("");
+                        }}
+                        className={ICON_BTN}
+                        aria-label="Cancel rename"
+                        title="Cancel"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => setExpandedId(expanded ? null : r.id)}
+                        aria-expanded={expanded}
+                        className={`flex min-w-0 flex-1 items-center gap-3 rounded-md text-left ${FOCUS}`}
+                      >
+                        <ChevronDown
+                          aria-hidden
+                          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${expanded ? "rotate-180" : ""}`}
+                        />
                         <span
-                          className={
-                            r.active
-                              ? "block text-sm font-semibold text-slate-800 truncate"
-                              : "block text-sm font-semibold text-slate-400 line-through truncate"
-                          }
-                        >
-                          {r.name}
-                          {r.company && (
-                            <span className="ml-2 font-normal text-slate-400">
-                              {r.company}
-                            </span>
-                          )}
-                        </span>
-                        <span className="block text-[11px] text-slate-400 truncate">
-                          {r.slug ? (
-                            <code className="text-slate-500">{r.slug}</code>
-                          ) : (
-                            <span className="text-amber-600 font-semibold">
-                              no link
-                            </span>
-                          )}
-                          {" · "}
-                          {r.referral_count} referred · {r.funded_count} funded
-                          {r.last_deal_at && ` · last deal ${fmtDate(r.last_deal_at)}`}
-                          {" · "}
-                          {commissionLabel(r)}
-                        </span>
-                      </span>
-                    </button>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      {/* Delete confirm takes over the whole action cluster.
-                          Showing it inline beats a browser confirm(): the partner's
-                          name stays on screen next to the button you're about to
-                          press, so you can see you're deleting the right row. */}
-                      {confirmingDeleteId === r.id ? (
-                        <>
-                          <span className="text-[11px] font-bold text-red-600 mr-1">
-                            Delete permanently?
-                          </span>
-                          <button
-                            onClick={() => handleDelete(r)}
-                            disabled={isPending}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold uppercase tracking-wide rounded-lg disabled:opacity-50"
+                          className={`h-2 w-2 shrink-0 rounded-full ${ACTIVITY_DOT[activity]}`}
+                          title={ACTIVITY_LABEL[activity]}
+                        />
+                        <span className="sr-only">{ACTIVITY_LABEL[activity]}:</span>
+                        <span className="min-w-0">
+                          <span
+                            className={`block truncate text-sm font-medium ${
+                              r.active ? "text-cb-navy" : "text-slate-400 line-through"
+                            }`}
                           >
-                            {isPending ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3.5 w-3.5" />
+                            {r.name}
+                            {r.company && (
+                              <span className="ml-2 font-normal text-slate-500">{r.company}</span>
                             )}
-                            Yes
-                          </button>
-                          <button
-                            onClick={() => setConfirmingDeleteId(null)}
-                            className="px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500 hover:text-slate-800 hover:bg-slate-50 rounded-lg"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      ) : (
-                      <>
+                          </span>
+                          <span className="block truncate text-xs text-slate-500">
+                            {r.slug ? (
+                              <span className="font-mono">{r.slug}</span>
+                            ) : (
+                              <span className="text-amber-700">No referral link</span>
+                            )}
+                            <span className="tabular-nums lg:hidden">
+                              {" · "}
+                              {r.referral_count} referred · {r.funded_count} funded
+                            </span>
+                          </span>
+                        </span>
+                      </button>
+
+                      <span className="hidden w-20 text-right text-sm tabular-nums text-cb-navy lg:block">
+                        {r.referral_count}
+                      </span>
+                      <span
+                        className={`hidden w-16 text-right text-sm tabular-nums lg:block ${
+                          r.funded_count > 0 ? "font-medium text-cb-emerald700" : "text-slate-400"
+                        }`}
+                      >
+                        {r.funded_count}
+                      </span>
+                      <span
+                        className={`hidden w-28 text-sm tabular-nums lg:block ${
+                          r.last_deal_at ? "text-slate-600" : "text-slate-400"
+                        }`}
+                      >
+                        {r.last_deal_at ? fmtDate(r.last_deal_at) : "None"}
+                      </span>
+                      <span
+                        className={`hidden w-32 truncate text-sm lg:block ${
+                          r.commission_type ? "text-slate-600" : "text-slate-400"
+                        }`}
+                      >
+                        {commissionLabel(r)}
+                      </span>
                       {/* Invited ≠ activated: the partner only counts as onboarded
-                          once they've set a password. Showing one "Portal" badge
-                          for both hides the partners who never opened the email. */}
-                      {r.portal_enabled &&
-                        (r.password_set_at ? (
-                          <span className="hidden sm:inline px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded-full bg-emerald-50 text-emerald-600">
+                          once they've set a password. One "Portal" label for both
+                          hides the partners who never opened the email. */}
+                      <span className="hidden w-28 text-sm lg:block">
+                        {!r.portal_enabled ? (
+                          <span className="text-slate-400">No portal</span>
+                        ) : r.password_set_at ? (
+                          <span className="text-cb-navy">
                             {r.deal_desk_enabled ? "Tier 2" : "Tier 1"}
                           </span>
                         ) : (
-                          <span
-                            className="hidden sm:inline px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded-full bg-amber-50 text-amber-600"
-                            title="Invited — hasn't set a password yet"
-                          >
-                            Invited
+                          <span className="text-amber-700" title="Invited, hasn't set a password yet">
+                            Invite pending
                           </span>
-                        ))}
-                      {r.slug && (
-                        <button
-                          onClick={() => copyLink(r)}
-                          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-lg"
-                          title="Copy referral link"
-                        >
-                          {copiedId === r.id ? (
-                            <Check className="h-4 w-4 text-emerald-600" />
-                          ) : (
-                            <Copy className="h-4 w-4" />
-                          )}
-                        </button>
-                      )}
-                      <button
-                        onClick={() => {
-                          setEditingId(r.id);
-                          setEditingName(r.name);
-                        }}
-                        className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-lg"
-                        title="Rename"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleToggle(r.id, !r.active)}
-                        disabled={isPending}
-                        className={
-                          r.active
-                            ? "px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg"
-                            : "px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-600 hover:bg-emerald-50 rounded-lg"
-                        }
-                      >
-                        {r.active ? "Deactivate" : "Activate"}
-                      </button>
-                      <button
-                        onClick={() => setConfirmingDeleteId(r.id)}
-                        disabled={isPending}
-                        className="p-1.5 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg disabled:opacity-50"
-                        title="Delete permanently"
-                        aria-label={`Delete ${r.name}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                      </>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+                        )}
+                      </span>
 
-              {expanded && (
-                <PartnerDetail
-                  row={r}
-                  marketingUrl={marketingUrl}
-                  isPending={isPending}
-                  onSaved={(patch) => patchRow(r.id, patch)}
-                  onError={setError}
-                  onNotice={setNotice}
-                  onInvite={() => handleInvite(r)}
-                  onInviteWithDealDesk={() => handleInvite(r, true)}
-                  onRevoke={() => handleRevoke(r.id)}
-                  onDealDesk={(enabled) => handleDealDesk(r, enabled)}
-                  startTransition={startTransition}
-                />
+                      <div className="flex w-40 shrink-0 items-center justify-end gap-1">
+                        {/* Delete confirm takes over the whole action cluster.
+                            Showing it inline beats a browser confirm(): the partner's
+                            name stays on screen next to the button you're about to
+                            press, so you can see you're deleting the right row. */}
+                        {confirmingDeleteId === r.id ? (
+                          <>
+                            <span className="mr-1 text-xs font-medium text-red-700">Delete?</span>
+                            <button
+                              onClick={() => handleDelete(r)}
+                              disabled={isPending}
+                              className={`${BTN} bg-red-600 px-2.5 py-1 text-white hover:bg-red-700`}
+                            >
+                              {isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                              Yes
+                            </button>
+                            <button
+                              onClick={() => setConfirmingDeleteId(null)}
+                              className={`${BTN_GHOST} px-2.5 py-1`}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {r.slug && (
+                              <button
+                                onClick={() => copyLink(r)}
+                                className={ICON_BTN}
+                                title="Copy referral link"
+                                aria-label={`Copy referral link for ${r.name}`}
+                              >
+                                {copiedId === r.id ? (
+                                  <Check className="h-4 w-4 text-cb-emerald700" />
+                                ) : (
+                                  <Copy className="h-4 w-4" />
+                                )}
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                setEditingId(r.id);
+                                setEditingName(r.name);
+                              }}
+                              className={ICON_BTN}
+                              title="Rename"
+                              aria-label={`Rename ${r.name}`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              onClick={() => handleToggle(r.id, !r.active)}
+                              disabled={isPending}
+                              className={ICON_BTN}
+                              title={r.active ? "Deactivate" : "Activate"}
+                              aria-label={`${r.active ? "Deactivate" : "Activate"} ${r.name}`}
+                            >
+                              {r.active ? (
+                                <Power className="h-4 w-4" />
+                              ) : (
+                                <Power className="h-4 w-4 text-cb-emerald700" />
+                              )}
+                            </button>
+                            <button
+                              onClick={() => setConfirmingDeleteId(r.id)}
+                              disabled={isPending}
+                              className={`${ICON_BTN} hover:bg-red-50 hover:text-red-700`}
+                              title="Delete permanently"
+                              aria-label={`Delete ${r.name}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {expanded && (
+                  <PartnerDetail
+                    row={r}
+                    marketingUrl={marketingUrl}
+                    isPending={isPending}
+                    onSaved={(patch) => patchRow(r.id, patch)}
+                    onError={setError}
+                    onNotice={setNotice}
+                    onInvite={() => handleInvite(r)}
+                    onInviteWithDealDesk={() => handleInvite(r, true)}
+                    onRevoke={() => handleRevoke(r.id)}
+                    onDealDesk={(enabled) => handleDealDesk(r, enabled)}
+                    startTransition={startTransition}
+                  />
+                )}
+              </li>
+            );
+          })}
+          {filtered.length === 0 && (
+            <li className="px-4 py-12 text-center">
+              <p className="text-sm text-slate-600">No partners match this search or filter</p>
+              {(q || filter !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("all");
+                  }}
+                  className={`${BTN_SECONDARY} mt-3`}
+                >
+                  Clear search and filters
+                </button>
               )}
             </li>
-          );
-        })}
-        {filtered.length === 0 && (
-          <li className="px-4 py-8 text-center text-sm text-slate-400">
-            No partners found.
-          </li>
-        )}
-      </ul>
+          )}
+        </ul>
+      </div>
 
-      {pageCount > 1 && (
-        <Pager page={safePage} pageCount={pageCount} onGo={goToPage} />
-      )}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        {filtered.length > 0 && (
+          <p className="text-sm tabular-nums text-slate-500">
+            {pageStart + 1}–{Math.min(pageStart + PAGE_SIZE, filtered.length)} of {filtered.length}
+            {filtered.length !== rows.length && " matching"}
+          </p>
+        )}
+        {pageCount > 1 && <Pager page={safePage} pageCount={pageCount} onGo={goToPage} />}
+      </div>
     </div>
   );
 }
@@ -1014,24 +1166,24 @@ function PartnerDetail({
         commission_value:
           commissionValue.trim() === "" ? null : Number(commissionValue),
       });
-      onNotice("Saved.");
+      onNotice("Saved");
     });
   }
 
   const liveLink = row.slug ? referralUrl(marketingUrl, row.slug) : null;
 
   return (
-    <div className="bg-slate-50/70 border-t border-slate-100 px-4 py-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+    <div className="border-t border-black/5 px-4 py-5 lg:pl-[60px]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Link name (URL token)">
           <input
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             placeholder="Jane_Doe"
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className={`${INPUT} font-mono`}
           />
           {liveLink && (
-            <p className="mt-1 text-[11px] text-slate-400 break-all">{liveLink}</p>
+            <p className="mt-1.5 break-all font-mono text-xs text-slate-500">{liveLink}</p>
           )}
         </Field>
 
@@ -1041,7 +1193,7 @@ function PartnerDetail({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="jane@firm.com"
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className={INPUT}
           />
         </Field>
 
@@ -1049,7 +1201,7 @@ function PartnerDetail({
           <input
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className={INPUT}
           />
         </Field>
 
@@ -1057,18 +1209,18 @@ function PartnerDetail({
           <input
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className={INPUT}
           />
         </Field>
 
-        <Field label="Commission (internal — not shown to the partner)">
-          <div className="flex gap-2">
+        <Field label="Commission · internal, never shown to the partner">
+          <div className="grid grid-cols-[10rem_1fr] gap-2">
             <select
               value={commissionType}
               onChange={(e) =>
                 setCommissionType(e.target.value as "" | "percent" | "flat")
               }
-              className="px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none"
+              className={INPUT}
             >
               <option value="">Not set</option>
               <option value="percent">% of funded</option>
@@ -1082,11 +1234,11 @@ function PartnerDetail({
               onChange={(e) => setCommissionValue(e.target.value)}
               disabled={!commissionType}
               placeholder={commissionType === "flat" ? "500" : "5"}
-              className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 disabled:bg-slate-100"
+              className={INPUT}
             />
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Applies to deals funded from now on — existing ledger rows keep the
+          <p className="mt-1.5 text-xs text-slate-500">
+            Applies to deals funded from now on. Existing ledger rows keep the
             rate they were booked at.
           </p>
         </Field>
@@ -1095,16 +1247,16 @@ function PartnerDetail({
           <input
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+            className={INPUT}
           />
         </Field>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-2">
         <button
           onClick={save}
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-lg disabled:opacity-50"
+          className={BTN_PRIMARY}
         >
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
           Save
@@ -1115,7 +1267,7 @@ function PartnerDetail({
             <button
               onClick={onInvite}
               disabled={isPending || !row.email}
-              className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold rounded-lg disabled:opacity-50"
+              className={BTN_SECONDARY}
               title="Send the sign-in link again"
             >
               <Mail className="h-4 w-4" />
@@ -1124,7 +1276,7 @@ function PartnerDetail({
             <button
               onClick={onRevoke}
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-red-600 hover:bg-red-50 text-sm font-bold rounded-lg disabled:opacity-50"
+              className={BTN_DANGER_GHOST}
             >
               <PauseCircle className="h-4 w-4" />
               Pause access
@@ -1135,7 +1287,7 @@ function PartnerDetail({
             <button
               onClick={onInvite}
               disabled={isPending || !row.email}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg disabled:opacity-50"
+              className={BTN_SECONDARY}
               title={row.email ? "Invite to the vault as Tier 1 (sends referrals)" : "Add an email first"}
             >
               <Mail className="h-4 w-4" />
@@ -1146,10 +1298,10 @@ function PartnerDetail({
             <button
               onClick={onInviteWithDealDesk}
               disabled={isPending || !row.email}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-lg disabled:opacity-50"
+              className={BTN_SECONDARY}
               title={
                 row.email
-                  ? "Invite to the vault as Tier 2 (submits deals) — they sign a W-9 and add a voided check first"
+                  ? "Invite to the vault as Tier 2 (submits deals). They sign a W-9 and add a voided check first"
                   : "Add an email first"
               }
             >
@@ -1160,9 +1312,9 @@ function PartnerDetail({
         )}
 
         {!row.slug && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-600">
+          <span className="inline-flex items-center gap-1.5 text-xs text-amber-700">
             <Link2Off className="h-3.5 w-3.5" />
-            No link — referrals can only be attributed by hand
+            No link, so referrals can only be attributed by hand
           </span>
         )}
 
@@ -1173,25 +1325,25 @@ function PartnerDetail({
           desk makes them an advisor on the files they create: client creation,
           documents, approvals, pipeline, underwriting submission. Kept visually
           apart from the Save/Invite row so it can't be flipped by muscle memory. */}
-      <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+      <div className="mt-6 rounded-xl border border-black/5 bg-white p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-[240px] flex-1">
             <div className="flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-violet-600" />
-              <span className="text-sm font-bold text-slate-900">Tier 2 — submits deals</span>
+              <Briefcase className="h-4 w-4 text-slate-500" />
+              <span className="text-sm font-semibold text-cb-navy">Tier 2 · submits deals</span>
               {row.deal_desk_enabled && (
-                <span className="rounded-md bg-violet-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-800">
-                  Enabled
+                <span className="text-xs font-medium text-cb-emerald700">
+                  On
                 </span>
               )}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
               {row.deal_desk_enabled
-                ? "This partner creates and works their own deals in the portal — documents, approvals, pipeline and underwriting submission. They still earn their referral commission on every file they open."
+                ? "This partner creates and works their own deals in the portal: documents, approvals, pipeline and underwriting submission. They still earn their referral commission on every file they open."
                 : "Let this partner create and work their own deals in the portal, the same way an advisor does. They only ever see files they own or follow."}
             </p>
             {!row.portal_enabled && (
-              <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-600">
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-amber-700">
                 <Link2Off className="h-3.5 w-3.5" />
                 Invite them as Tier 1 first, then move them up to Tier 2
               </p>
@@ -1203,8 +1355,8 @@ function PartnerDetail({
             disabled={isPending || !row.portal_enabled}
             className={
               row.deal_desk_enabled
-                ? "inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
-                : "inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-4 py-2 text-sm font-bold text-white hover:bg-violet-700 disabled:opacity-50"
+                ? BTN_DANGER_GHOST
+                : BTN_SECONDARY
             }
             title={
               row.portal_enabled
@@ -1229,7 +1381,7 @@ function PartnerDetail({
       </div>
 
       {row.invited_at && (
-        <p className="mt-3 text-[11px] text-slate-400">
+        <p className="mt-4 text-xs tabular-nums text-slate-500">
           {`Invited ${new Date(row.invited_at).toLocaleDateString()}`}
           {" · "}
           {row.password_set_at ? (
@@ -1239,8 +1391,8 @@ function PartnerDetail({
                 ` · Last seen ${new Date(row.last_login_at).toLocaleDateString()}`}
             </>
           ) : (
-            <span className="font-semibold text-amber-600">
-              Hasn&apos;t opened the invite yet — re-send if it&apos;s been a while
+            <span className="text-amber-700">
+              Hasn&apos;t opened the invite yet. Re-send if it&apos;s been a while
             </span>
           )}
         </p>
@@ -1252,7 +1404,7 @@ function PartnerDetail({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">
+      <span className={LABEL}>
         {label}
       </span>
       {children}
@@ -1293,12 +1445,12 @@ function Pager({
   }
 
   const arrow =
-    "inline-flex items-center justify-center h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-500 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white transition-colors";
+    `inline-flex h-8 w-8 items-center justify-center rounded-lg border border-black/10 bg-white text-slate-500 transition-colors hover:bg-slate-50 hover:text-cb-navy disabled:opacity-40 disabled:hover:bg-white ${FOCUS}`;
 
   return (
     <nav
       aria-label="Referral partner pages"
-      className="flex items-center justify-center gap-1.5 mt-4"
+      className="flex items-center gap-1"
     >
       <button
         onClick={() => onGo(page - 1)}
@@ -1321,8 +1473,8 @@ function Pager({
             aria-current={t === page ? "page" : undefined}
             className={
               t === page
-                ? "h-8 min-w-8 px-2.5 rounded-lg bg-slate-900 text-white text-xs font-bold"
-                : "h-8 min-w-8 px-2.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-bold transition-colors"
+                ? `h-8 min-w-8 rounded-lg bg-cb-navy px-2.5 text-sm font-medium tabular-nums text-white ${FOCUS}`
+                : `h-8 min-w-8 rounded-lg px-2.5 text-sm tabular-nums text-slate-600 transition-colors hover:bg-black/5 hover:text-cb-navy ${FOCUS}`
             }
           >
             {t}
@@ -1380,30 +1532,30 @@ function PartnerCompliance({ row }: { row: PartnerRow }) {
   }
 
   return (
-    <div className="mt-4 border-t border-slate-200 pt-4">
+    <div className="mt-4 border-t border-black/5 pt-4">
       <div className="flex items-center gap-2">
         <FileCheck2 className="h-4 w-4 text-slate-400" />
-        <span className="text-xs font-bold uppercase tracking-wide text-slate-500">
+        <span className="text-sm font-medium text-cb-navy">
           Compliance
         </span>
         {row.onboarding_completed_at ? (
-          <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+          <span className="text-xs font-medium text-cb-emerald700">
             {grandfathered ? "Grandfathered" : "Complete"}
           </span>
         ) : (
-          <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+          <span className="text-xs font-medium text-amber-700">
             Awaiting paperwork
           </span>
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
-        <span className={w9Done ? "font-semibold text-slate-800" : "text-slate-400"}>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm tabular-nums text-slate-600">
+        <span className={w9Done ? "text-cb-navy" : "text-slate-500"}>
           {w9Done
             ? `W-9 signed ${new Date(row.w9_signed_at as string).toLocaleDateString()}`
             : "W-9 not signed"}
         </span>
-        <span className={checkDone ? "font-semibold text-slate-800" : "text-slate-400"}>
+        <span className={checkDone ? "text-cb-navy" : "text-slate-500"}>
           {checkDone
             ? `Voided check ${new Date(row.voided_check_uploaded_at as string).toLocaleDateString()}`
             : "No voided check"}
@@ -1412,12 +1564,12 @@ function PartnerCompliance({ row }: { row: PartnerRow }) {
 
       {(w9Done || checkDone) &&
         (links ? (
-          <div className="mt-2 flex flex-wrap gap-4 text-xs font-bold">
+          <div className="mt-2 flex flex-wrap gap-4 text-sm font-medium">
             {links.w9_url ? (
               <button
                 type="button"
                 onClick={() => setPreview({ name: `W-9 — ${row.name}.pdf`, url: links.w9_url as string })}
-                className="text-violet-700 underline underline-offset-4 hover:text-violet-900"
+                className="text-cb-navy underline decoration-black/20 underline-offset-4 hover:decoration-cb-navy"
               >
                 Open W-9
               </button>
@@ -1433,7 +1585,7 @@ function PartnerCompliance({ row }: { row: PartnerRow }) {
                     url: links.voided_check_url as string,
                   })
                 }
-                className="text-violet-700 underline underline-offset-4 hover:text-violet-900"
+                className="text-cb-navy underline decoration-black/20 underline-offset-4 hover:decoration-cb-navy"
               >
                 Open voided check
               </button>
@@ -1446,7 +1598,7 @@ function PartnerCompliance({ row }: { row: PartnerRow }) {
             type="button"
             onClick={fetchLinks}
             disabled={loading}
-            className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-violet-700 underline underline-offset-4 hover:text-violet-900 disabled:opacity-50"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-cb-navy underline decoration-black/20 underline-offset-4 hover:decoration-cb-navy disabled:opacity-50"
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
             View documents
@@ -1454,8 +1606,8 @@ function PartnerCompliance({ row }: { row: PartnerRow }) {
         ))}
 
       {grandfathered && (
-        <p className="mt-2 text-[11px] text-amber-600">
-          Was on Tier 2 before the paperwork gate existed — chase the W-9 and voided
+        <p className="mt-2 text-xs text-amber-700">
+          Was on Tier 2 before the paperwork gate existed. Chase the W-9 and voided
           check by hand.
         </p>
       )}

@@ -14,6 +14,9 @@
 //      effectively a decline, and weekly pings forever would be noise.
 //      Stateless: the job runs once a day, so each day count is hit on exactly
 //      one run.
+//   Steps 2–3 chase only the ACTIVE round (newest deal per business, the same
+//   rule as the UW working list). A past round's lenders can't be worked from
+//   the file any more, so chasing them was noise UW could not clear.
 //   3. If SLACK_UW_CHANNEL_ID is set, posts one digest of every lender waiting
 //      3+ days. Unset = no digest (the per-deal nudges still go out).
 //
@@ -55,15 +58,44 @@ interface Waiting {
     submitted_at: string | null;
     assigned_at: string | null;
     created_at: string;
+    funding_deal_id: string | null;
 }
 
 async function loadWaiting(db: ReturnType<typeof createAdminClient>) {
     return fetchAllRows<Waiting>(() =>
         db.from("client_lender_assignments")
-            .select("id, client_id, lender_name, specialty, submitted_at, assigned_at, created_at")
+            .select("id, client_id, lender_name, specialty, submitted_at, assigned_at, created_at, funding_deal_id")
             .eq("status", "submitted")
             .order("id")
     );
+}
+
+/**
+ * Drop rows from a past round. NULL funding_deal_id stays (matchesActiveDeal
+ * treats legacy rows as current). Newest = display_order desc, created_at desc,
+ * the getActiveDeal ordering.
+ */
+async function onlyActiveRound(db: ReturnType<typeof createAdminClient>, rows: Waiting[]) {
+    const dealIds = Array.from(new Set(rows.map((r) => r.funding_deal_id).filter((id): id is string => !!id)));
+    if (!dealIds.length) return { data: rows, error: null };
+
+    const own = await db.from("funding_deals").select("id, business_profile_id").in("id", dealIds);
+    if (own.error) return { data: rows, error: own.error };
+    const businessOf = new Map((own.data ?? []).map((d) => [d.id, d.business_profile_id as string]));
+
+    const all = await db.from("funding_deals")
+        .select("id, business_profile_id")
+        .in("business_profile_id", Array.from(new Set(businessOf.values())))
+        .order("display_order", { ascending: false })
+        .order("created_at", { ascending: false });
+    if (all.error) return { data: rows, error: all.error };
+    const newest = new Map<string, string>();
+    for (const d of all.data ?? []) if (!newest.has(d.business_profile_id)) newest.set(d.business_profile_id, d.id);
+
+    return {
+        data: rows.filter((r) => !r.funding_deal_id || newest.get(businessOf.get(r.funding_deal_id) ?? "") === r.funding_deal_id),
+        error: null,
+    };
 }
 
 export async function GET(req: Request) {
@@ -97,7 +129,10 @@ export async function GET(req: Request) {
     }
 
     // A poll may have recorded an answer — only chase what is still waiting.
-    const still = dryRun ? first : await loadWaiting(db);
+    const loaded = dryRun ? first : await loadWaiting(db);
+    if (loaded.error) return NextResponse.json({ error: loaded.error.message }, { status: 500 });
+    // Polling above still covers past rounds — a late answer is worth recording.
+    const still = await onlyActiveRound(db, loaded.data);
     if (still.error) return NextResponse.json({ error: still.error.message }, { status: 500 });
 
     const waiting = still.data.map((a) => ({

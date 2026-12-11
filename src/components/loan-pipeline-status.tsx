@@ -2,7 +2,7 @@
 
 import { LoanStatus, PipelineStatusEntry } from "@/app/actions/pipeline";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { CheckCircle2, Circle, CircleDot } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -91,9 +91,9 @@ export function LoanPipelineFull({ currentStatus, history, onStatusChange, class
               <Circle className="h-4 w-4 text-red-500" />
             </div>
             <div>
-              <p className="font-black text-red-700 text-sm uppercase tracking-tight">Application Declined</p>
+              <p className="text-sm font-semibold text-red-700">Application declined</p>
               {historyMap.get(DECLINED_STATUS) && (
-                <p className="text-[11px] text-red-500 font-bold mt-0.5">
+                <p className="mt-0.5 text-xs text-red-600">
                   {formatDate(historyMap.get(DECLINED_STATUS)!.created_at)}
                   {historyMap.get(DECLINED_STATUS)!.note && ` · ${historyMap.get(DECLINED_STATUS)!.note}`}
                 </p>
@@ -105,7 +105,7 @@ export function LoanPipelineFull({ currentStatus, history, onStatusChange, class
             {/* Connector line */}
             <div className="absolute top-5 left-5 right-5 h-0.5 bg-slate-100 -z-0" />
             <div
-              className="absolute top-5 left-5 h-0.5 bg-emerald-400 -z-0 transition-all duration-700"
+              className="absolute top-5 left-5 h-0.5 bg-emerald-400 -z-0"
               style={{
                 width: currentIndex <= 0
                   ? "0%"
@@ -132,18 +132,18 @@ export function LoanPipelineFull({ currentStatus, history, onStatusChange, class
                         {/* Circle indicator */}
                         <div
                           className={cn(
-                            "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-500 flex-shrink-0",
+                            "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors flex-shrink-0",
                             isCompleted
-                              ? "bg-emerald-500 border-emerald-500 text-white shadow-lg shadow-emerald-200"
+                              ? "bg-emerald-500 border-emerald-500 text-white"
                               : isCurrent
-                                ? "bg-white border-emerald-400 text-emerald-500 shadow-lg shadow-emerald-100 ring-4 ring-emerald-100"
+                                ? "bg-white border-emerald-500 text-emerald-600 ring-4 ring-emerald-50"
                                 : "bg-white border-slate-200 text-slate-300"
                           )}
                         >
                           {isCompleted ? (
                             <CheckCircle2 className="h-5 w-5" />
                           ) : isCurrent ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <CircleDot className="h-4 w-4" />
                           ) : (
                             <Circle className="h-4 w-4" />
                           )}
@@ -152,8 +152,8 @@ export function LoanPipelineFull({ currentStatus, history, onStatusChange, class
                         {/* Label */}
                         <span
                           className={cn(
-                            "text-[9px] font-black uppercase tracking-widest text-center leading-tight max-w-[60px]",
-                            isCompleted ? "text-emerald-600" : isCurrent ? "text-slate-900" : "text-slate-300"
+                            "text-[11px] font-medium text-center leading-tight max-w-[72px]",
+                            isCompleted ? "text-emerald-700" : isCurrent ? "text-cb-navy" : "text-slate-400"
                           )}
                         >
                           {step.shortLabel}
@@ -161,7 +161,7 @@ export function LoanPipelineFull({ currentStatus, history, onStatusChange, class
                       </div>
                     </TooltipTrigger>
                     <TooltipContent side="bottom" className="max-w-[200px] text-center">
-                      <p className="font-black text-xs">{step.label}</p>
+                      <p className="text-xs font-semibold">{step.label}</p>
                       {historyEntry ? (
                         <>
                           <p className="text-[10px] text-slate-400 mt-0.5">{formatDate(historyEntry.created_at)}</p>
@@ -169,7 +169,7 @@ export function LoanPipelineFull({ currentStatus, history, onStatusChange, class
                             <p className="text-[10px] text-slate-400">by {historyEntry.changed_by_role}</p>
                           )}
                           {historyEntry.note && (
-                            <p className="text-[10px] italic text-slate-500 mt-1">{historyEntry.note}</p>
+                            <p className="text-[10px] text-slate-500 mt-1">{historyEntry.note}</p>
                           )}
                         </>
                       ) : (
@@ -194,16 +194,18 @@ interface LoanPipelineBadgeProps {
   className?: string;
 }
 
-const STATUS_CONFIG: Record<LoanStatus, { label: string; color: string }> = {
-  created: { label: "Created", color: "bg-slate-100 text-slate-600 border-slate-200" },
-  onboarding: { label: "Onboarding", color: "bg-blue-100 text-blue-700 border-blue-200" },
-  documents_requested: { label: "Docs Requested", color: "bg-amber-100 text-amber-700 border-amber-200" },
-  documents_received: { label: "Docs Received", color: "bg-cyan-100 text-cyan-700 border-cyan-200" },
-  under_review: { label: "Under Review", color: "bg-purple-100 text-purple-700 border-purple-200" },
-  lender_matched: { label: "Lender Matched", color: "bg-indigo-100 text-indigo-700 border-indigo-200" },
-  consulting_program: { label: "Consulting Program", color: "bg-teal-100 text-teal-700 border-teal-200" },
-  funded: { label: "Funded 🎉", color: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  declined: { label: "Declined", color: "bg-red-100 text-red-700 border-red-200" },
+// A dot + sentence-case label. The dot carries the meaning: amber = waiting on
+// the client, mint = funded, red = declined, navy = moving, grey = not started.
+const STATUS_CONFIG: Record<LoanStatus, { label: string; dot: string }> = {
+  created: { label: "Created", dot: "bg-slate-300" },
+  onboarding: { label: "Onboarding", dot: "bg-cb-navy" },
+  documents_requested: { label: "Docs requested", dot: "bg-amber-500" },
+  documents_received: { label: "Docs received", dot: "bg-cb-navy" },
+  under_review: { label: "Under review", dot: "bg-cb-navy" },
+  lender_matched: { label: "Lender matched", dot: "bg-cb-navy" },
+  consulting_program: { label: "Consulting program", dot: "bg-cb-navy" },
+  funded: { label: "Funded", dot: "bg-cb-mint" },
+  declined: { label: "Declined", dot: "bg-red-500" },
 };
 
 export function LoanPipelineBadge({ currentStatus, className }: LoanPipelineBadgeProps) {
@@ -212,17 +214,13 @@ export function LoanPipelineBadge({ currentStatus, className }: LoanPipelineBadg
   const totalSteps = PIPELINE_STEPS.length - 1;
 
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <span
-        className={cn(
-          "text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full border",
-          config.color
-        )}
-      >
+    <div className={cn("flex items-center gap-2 text-xs", className)}>
+      <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+        <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", config.dot)} />
         {config.label}
       </span>
       {currentStatus !== "declined" && (
-        <span className="text-[9px] font-bold text-slate-400">
+        <span className="tabular-nums text-slate-400">
           Step {stepIndex + 1}/{totalSteps + 1}
         </span>
       )}

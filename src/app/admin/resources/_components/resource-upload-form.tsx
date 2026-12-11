@@ -5,8 +5,6 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, UploadCloud } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
 import {
   PARTNER_RESOURCES_BUCKET,
@@ -20,6 +18,18 @@ import {
   validateResourceFile,
 } from "@/lib/partner-resources-shared";
 import { createResource } from "../actions";
+
+// Same control recipes as /admin/referral-partners: navy ink, hairlines, mint focus.
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2";
+const CARD = "rounded-2xl border border-black/5 bg-white p-5 sm:p-6";
+const INPUT =
+  "w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-cb-navy placeholder:text-slate-400 focus:border-cb-emerald600 focus:outline-none focus:ring-2 focus:ring-cb-mint/30 disabled:bg-slate-50";
+const LABEL = "mb-1.5 block text-sm font-medium text-slate-700";
+const BTN = `inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} bg-cb-navy text-white hover:bg-cb-navy/90`;
+// Native picker styled as a secondary button so the submit stays the one navy action.
+const FILE_INPUT = `block w-full rounded-lg text-sm text-slate-600 file:mr-3 file:rounded-lg file:border file:border-solid file:border-black/10 file:bg-white file:px-3.5 file:py-2 file:text-sm file:font-medium file:text-cb-navy hover:file:bg-slate-50 disabled:opacity-50 ${FOCUS}`;
 
 export function ResourceUploadForm() {
   const router = useRouter();
@@ -85,51 +95,67 @@ export function ResourceUploadForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
-      <h2 className="font-headline text-lg font-extrabold">Upload a resource</h2>
+    <form onSubmit={onSubmit} className={`${CARD} space-y-5`}>
+      <h2 className="text-base font-semibold text-cb-navy">Upload a resource</h2>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-          File (PDF, Word, Excel, PowerPoint, CSV, TXT, PNG or JPG — up to 50 MB)
+      <div>
+        <label htmlFor="resource-file" className={LABEL}>
+          File
         </label>
         <input
+          id="resource-file"
           ref={fileInput}
           type="file"
           accept={RESOURCE_ACCEPT}
           disabled={busy}
           onChange={(e) => onPick(e.target.files?.[0] ?? null)}
-          className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-cb-navy file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+          className={FILE_INPUT}
         />
+        <p className="mt-1.5 text-xs text-slate-500">
+          PDF, Word, Excel, PowerPoint, CSV, TXT, PNG or JPG, up to 50 MB
+        </p>
         {file && !fileError && (
-          <p className="text-xs text-cb-gray">
+          <p className="mt-1 text-xs tabular-nums text-slate-600">
             {file.name} · {formatFileSize(file.size)}
           </p>
         )}
-        {fileError && <p className="text-xs font-semibold text-red-600">{fileError}</p>}
+        {fileError && <p className="mt-1 text-sm text-red-700">{fileError}</p>}
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Title</label>
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={RESOURCE_TITLE_MAX} disabled={busy} />
+      <div>
+        <label htmlFor="resource-title" className={LABEL}>
+          Title
+        </label>
+        <input
+          id="resource-title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={RESOURCE_TITLE_MAX}
+          disabled={busy}
+          className={INPUT}
+        />
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Description (optional)</label>
+      <div>
+        <label htmlFor="resource-description" className={LABEL}>
+          Description (optional)
+        </label>
         <textarea
+          id="resource-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           disabled={busy}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className={INPUT}
         />
       </div>
 
-      {formError && <p className="text-sm font-semibold text-red-600">{formError}</p>}
+      {formError && <p className="text-sm text-red-700">{formError}</p>}
 
-      <Button type="submit" disabled={busy || !file || !!fileError}>
+      <button type="submit" className={BTN_PRIMARY} disabled={busy || !file || !!fileError}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
         {busy ? "Uploading…" : "Upload & publish"}
-      </Button>
+      </button>
     </form>
   );
 }

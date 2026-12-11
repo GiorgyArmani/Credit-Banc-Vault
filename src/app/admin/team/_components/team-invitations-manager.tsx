@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Loader2,
-  Mail,
   Search,
   Send,
   ShieldCheck,
@@ -92,22 +91,46 @@ export interface HandoffTarget {
 
 type Tab = "invitations" | "members";
 
-const STATE_STYLES: Record<InviteState, { label: string; className: string }> = {
-  pending: { label: "Pending", className: "bg-amber-50 text-amber-700 border-amber-200" },
-  accepted: { label: "Accepted", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  expired: { label: "Expired", className: "bg-slate-100 text-slate-500 border-slate-200" },
-  revoked: { label: "Cancelled", className: "bg-rose-50 text-rose-600 border-rose-200" },
+// Same control recipes as /admin/referral-partners: navy ink, hairlines, mint focus.
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2";
+const INPUT =
+  "w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-cb-navy placeholder:text-slate-400 focus:border-cb-emerald600 focus:outline-none focus:ring-2 focus:ring-cb-mint/30 disabled:bg-slate-50";
+const LABEL = "mb-1.5 block text-sm font-medium text-slate-700";
+const BTN = `inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} bg-cb-navy text-white hover:bg-cb-navy/90`;
+const BTN_SECONDARY = `${BTN} border border-black/10 bg-white text-cb-navy hover:bg-slate-50`;
+const BTN_GHOST = `${BTN} text-slate-600 hover:bg-black/5 hover:text-cb-navy`;
+const BTN_DANGER_GHOST = `${BTN} text-red-700 hover:bg-red-50`;
+const BTN_DANGER = `${BTN} bg-red-700 text-white hover:bg-red-800`;
+const ICON_BTN = `inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-black/5 hover:text-cb-navy disabled:opacity-50 ${FOCUS}`;
+const FILE_LINK = `rounded font-medium text-cb-navy underline decoration-transparent underline-offset-4 transition-colors hover:decoration-cb-navy ${FOCUS}`;
+const CARD = "rounded-2xl border border-black/5 bg-white p-5 sm:p-6";
+const LIST_CARD = "overflow-hidden rounded-2xl border border-black/5 bg-white";
+const SEGMENTED = "inline-flex w-fit flex-wrap rounded-lg border border-black/10 bg-white p-0.5";
+const segment = (on: boolean) =>
+  `whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${FOCUS} ${
+    on ? "bg-cb-navy text-white" : "text-slate-600 hover:text-cb-navy"
+  }`;
+const PILL = "rounded-md px-2 py-0.5 text-xs font-medium";
+
+/** Status is a dot + text, same meaning everywhere: amber = waiting on someone. */
+const STATE_STYLES: Record<InviteState, { label: string; dot: string }> = {
+  pending: { label: "Pending", dot: "bg-amber-500" },
+  accepted: { label: "Accepted", dot: "bg-cb-navy" },
+  expired: { label: "Expired", dot: "bg-slate-300" },
+  revoked: { label: "Cancelled", dot: "bg-slate-400" },
 };
 
 const ROLE_BADGE: Record<string, string> = {
-  admin: "bg-slate-900 text-white",
-  advisor: "bg-emerald-100 text-emerald-800",
-  underwriting: "bg-indigo-100 text-indigo-800",
-  setter: "bg-amber-100 text-amber-800",
-  // Deliberately a different colour family from `advisor`: these are external
+  admin: "bg-cb-navy text-white",
+  advisor: "bg-slate-100 text-slate-700",
+  underwriting: "bg-slate-100 text-slate-700",
+  setter: "bg-slate-100 text-slate-700",
+  // Deliberately a different treatment from `advisor`: these are external
   // people (CPAs, bankers) working their own deals, and an admin scanning this
   // list should be able to tell at a glance which advisors aren't employees.
-  partner_advisor: "bg-violet-100 text-violet-800",
+  partner_advisor: "border border-dashed border-slate-300 text-slate-600",
 };
 
 /** Display names for the member list, which shows every staff role — not just
@@ -117,8 +140,17 @@ const MEMBER_ROLE_LABEL: Record<string, string> = {
   advisor: "Advisor",
   underwriting: "Underwriting",
   setter: "Setter",
-  partner_advisor: "Partner Advisor",
+  partner_advisor: "Partner advisor",
 };
+
+function StatusDot({ dot, label }: { dot: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+      <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+      {label}
+    </span>
+  );
+}
 
 function shortDate(iso: string | null): string {
   if (!iso) return "—";
@@ -239,7 +271,7 @@ export function TeamInvitationsManager({
     <div className="space-y-6">
       {/* Tabs + invite button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1">
+        <div role="group" aria-label="View" className={SEGMENTED}>
           {(
             [
               ["invitations", `Invitations${pendingCount ? ` (${pendingCount})` : ""}`],
@@ -251,10 +283,10 @@ export function TeamInvitationsManager({
           ).map(([key, label]) => (
             <button
               key={key}
+              type="button"
+              aria-pressed={tab === key}
               onClick={() => setTab(key)}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                tab === key ? "bg-slate-900 text-white" : "text-slate-500 hover:text-slate-900"
-              }`}
+              className={`${segment(tab === key)} tabular-nums`}
             >
               {label}
             </button>
@@ -264,7 +296,7 @@ export function TeamInvitationsManager({
         {tab === "invitations" && (
           <button
             onClick={() => setFormOpen((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+            className={formOpen ? BTN_SECONDARY : BTN_PRIMARY}
           >
             {formOpen ? <X className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
             {formOpen ? "Cancel" : "Invite teammate"}
@@ -273,12 +305,12 @@ export function TeamInvitationsManager({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {error}
         </div>
       )}
       {notice && !error && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+        <div className="rounded-xl border border-black/5 bg-cb-cream px-4 py-3 text-sm font-medium text-cb-navy">
           {notice}
         </div>
       )}
@@ -288,11 +320,11 @@ export function TeamInvitationsManager({
           {formOpen && (
             <form
               onSubmit={handleInvite}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              className={CARD}
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <label className={LABEL}>
                     Work email
                   </label>
                   <input
@@ -301,59 +333,56 @@ export function TeamInvitationsManager({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@creditbanc.com"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className={INPUT}
                   />
-                  <p className="mt-1.5 text-xs text-slate-400">
+                  <p className="mt-1.5 text-xs text-slate-500">
                     The invitation only works for this address — it can&apos;t be forwarded and used
                     by someone else.
                   </p>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                    First name <span className="font-normal normal-case">(optional)</span>
+                  <label className={LABEL}>
+                    First name <span className="font-normal text-slate-500">(optional)</span>
                   </label>
                   <input
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="John"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className={INPUT}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Last name <span className="font-normal normal-case">(optional)</span>
+                  <label className={LABEL}>
+                    Last name <span className="font-normal text-slate-500">(optional)</span>
                   </label>
                   <input
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="Doe"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className={INPUT}
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <label className={LABEL}>
                     Role
                   </label>
-                  <div className="flex flex-wrap gap-2">
+                  <div role="group" aria-label="Role" className={SEGMENTED}>
                     {INVITABLE_ROLES.map((r) => (
                       <button
                         key={r}
                         type="button"
+                        aria-pressed={role === r}
                         onClick={() => setRole(r)}
-                        className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors ${
-                          role === r
-                            ? "border-emerald-500 bg-emerald-50 text-emerald-800"
-                            : "border-slate-200 text-slate-600 hover:border-slate-300"
-                        }`}
+                        className={segment(role === r)}
                       >
                         {ROLE_LABEL[r]}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-xs text-slate-400">
+                  <p className="mt-2 text-xs text-slate-500">
                     Admin isn&apos;t invitable by email — promote an existing account instead.
                   </p>
                 </div>
@@ -362,7 +391,7 @@ export function TeamInvitationsManager({
               <button
                 type="submit"
                 disabled={isPending}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
+                className={`mt-5 ${BTN_PRIMARY}`}
               >
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -377,27 +406,26 @@ export function TeamInvitationsManager({
           {/* Search + state filter */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-[220px] flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name or email…"
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                aria-label="Search invitations"
+                className={`${INPUT} pl-9`}
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Status" className={SEGMENTED}>
               {(["all", "pending", "accepted", "expired", "revoked", "cleared"] as const).map((s) => (
                 <button
                   key={s}
+                  type="button"
+                  aria-pressed={stateFilter === s}
                   onClick={() => setStateFilter(s)}
                   // The Cleared chip is hidden until something is cleared —
                   // an empty view nobody has a use for is just noise.
                   hidden={s === "cleared" && clearedCount === 0}
-                  className={`rounded-lg px-3 py-2 text-xs font-bold uppercase tracking-wide transition-colors ${
-                    stateFilter === s
-                      ? "bg-slate-900 text-white"
-                      : "bg-white text-slate-500 hover:text-slate-900 border border-slate-200"
-                  }`}
+                  className={`${segment(stateFilter === s)} tabular-nums`}
                 >
                   {s === "all"
                     ? "All"
@@ -409,21 +437,20 @@ export function TeamInvitationsManager({
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <div className={LIST_CARD}>
             {filtered.length === 0 ? (
-              <div className="px-6 py-14 text-center">
-                <Mail className="mx-auto h-8 w-8 text-slate-300" />
-                <p className="mt-3 text-sm font-semibold text-slate-600">
+              <div className="px-6 py-12 text-center">
+                <p className="text-sm font-medium text-cb-navy">
                   {rows.length === 0 ? "No invitations yet" : "Nothing matches that"}
                 </p>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-slate-500">
                   {rows.length === 0
-                    ? "Invite an advisor, underwriter or setter to get started."
-                    : "Try a different search or filter."}
+                    ? "Invite an advisor, underwriter or setter to get started"
+                    : "Try a different search or filter"}
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-black/5">
                 {filtered.map((r) => {
                   const name = [r.first_name, r.last_name].filter(Boolean).join(" ").trim();
                   const busy = busyId === r.id && isPending;
@@ -431,23 +458,18 @@ export function TeamInvitationsManager({
                     <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                       <div className="min-w-[200px] flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-bold text-slate-900">
+                          <span className="text-sm font-medium text-cb-navy">
                             {name || r.email}
                           </span>
                           <span
-                            className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
-                              ROLE_BADGE[r.role] ?? "bg-slate-100 text-slate-700"
-                            }`}
+                            className={`${PILL} ${ROLE_BADGE[r.role] ?? "bg-slate-100 text-slate-700"}`}
                           >
                             {ROLE_LABEL[r.role] ?? r.role}
                           </span>
-                          <span
-                            className={`rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
-                              STATE_STYLES[r.state].className
-                            }`}
-                          >
-                            {STATE_STYLES[r.state].label}
-                          </span>
+                          <StatusDot
+                            dot={STATE_STYLES[r.state].dot}
+                            label={STATE_STYLES[r.state].label}
+                          />
                         </div>
                         <div className="mt-1 text-xs text-slate-500">
                           {name && <span className="mr-2">{r.email}</span>}
@@ -462,12 +484,12 @@ export function TeamInvitationsManager({
                           )}
                           {r.state === "revoked" && <span>Cancelled</span>}
                           {r.invited_by_email && (
-                            <span className="ml-2 text-slate-400">
+                            <span className="ml-2">
                               · invited by {r.invited_by_email}
                             </span>
                           )}
                           {r.send_count > 1 && (
-                            <span className="ml-2 text-slate-400">· sent {r.send_count}×</span>
+                            <span className="ml-2 tabular-nums">· sent {r.send_count}×</span>
                           )}
                         </div>
                       </div>
@@ -479,13 +501,13 @@ export function TeamInvitationsManager({
                             onClick={() =>
                               run(r.id, () => resendStaffInvite(r.id), `New link sent to ${r.email}.`)
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 disabled:opacity-50"
+                            className={BTN_SECONDARY}
                             title="Sends a brand-new link and kills the old one"
                           >
                             {busy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <Send className="h-3.5 w-3.5" />
+                              <Send className="h-4 w-4" />
                             )}
                             Resend
                           </button>
@@ -497,9 +519,9 @@ export function TeamInvitationsManager({
                             onClick={() =>
                               run(r.id, () => revokeStaffInvite(r.id), `Invitation for ${r.email} cancelled.`)
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                            className={BTN_DANGER_GHOST}
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-4 w-4" />
                             Cancel
                           </button>
                         )}
@@ -517,13 +539,13 @@ export function TeamInvitationsManager({
                             onClick={() =>
                               run(r.id, () => unclearStaffInvite(r.id), `Invitation for ${r.email} restored.`)
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 disabled:opacity-50"
+                            className={BTN_SECONDARY}
                             title="Put this row back on the list"
                           >
                             {busy ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
-                              <Undo2 className="h-3.5 w-3.5" />
+                              <Undo2 className="h-4 w-4" />
                             )}
                             Restore
                           </button>
@@ -536,13 +558,13 @@ export function TeamInvitationsManager({
                                   ? run(r.id, () => clearStaffInvite(r.id), `Invitation for ${r.email} cleared.`)
                                   : run(r.id, () => deleteStaffInvite(r.id), "Invitation deleted.")
                               }
-                              className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                              className={BTN_DANGER}
                             >
                               {r.state === "accepted" ? "Clear" : "Delete"}
                             </button>
                             <button
                               onClick={() => setConfirmingDeleteId(null)}
-                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-500"
+                              className={BTN_GHOST}
                             >
                               No
                             </button>
@@ -550,7 +572,7 @@ export function TeamInvitationsManager({
                         ) : (
                           <button
                             onClick={() => setConfirmingDeleteId(r.id)}
-                            className="rounded-lg p-1.5 text-slate-300 transition-colors hover:bg-slate-50 hover:text-rose-500"
+                            className={`${ICON_BTN} hover:text-red-700`}
                             title={
                               r.state === "accepted"
                                 ? "Clear from this list — the record is kept"
@@ -578,8 +600,8 @@ export function TeamInvitationsManager({
         />
       )}
 
-      <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-400">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-slate-300" />
+      <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-slate-500" />
         <span>
           Invitation links are single-use and expire after 7 days. We store only a hash of each
           link, so it can&apos;t be looked up here — if someone loses theirs, hit Resend, which
@@ -638,9 +660,9 @@ function MemberList({
     <div className="space-y-4">
       {notice && (
         <div
-          className={`rounded-xl border px-4 py-3 text-sm font-semibold ${
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
             notice.tone === "ok"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              ? "border-black/5 bg-cb-cream text-cb-navy"
               : "border-red-200 bg-red-50 text-red-700"
           }`}
         >
@@ -648,33 +670,29 @@ function MemberList({
         </div>
       )}
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className={LIST_CARD}>
         {active.length === 0 ? (
-          <div className="px-6 py-14 text-center text-sm text-slate-400">No staff accounts yet.</div>
+          <p className="py-8 text-center text-sm text-slate-500">No staff accounts yet</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-black/5">
             {active.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                 <div className="min-w-[200px] flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">{m.name}</span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${
-                        ROLE_BADGE[m.role] ?? "bg-slate-100 text-slate-700"
-                      }`}
-                    >
+                    <span className="text-sm font-medium text-cb-navy">{m.name}</span>
+                    <span className={`${PILL} ${ROLE_BADGE[m.role] ?? "bg-slate-100 text-slate-700"}`}>
                       {MEMBER_ROLE_LABEL[m.role] ?? m.role}
                     </span>
                     {m.is_catch_all && (
                       <span
-                        className="rounded-md border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sky-700"
+                        className={`${PILL} border border-black/10 text-cb-navy`}
                         title="Stale files are automatically reassigned to this advisor"
                       >
                         Catch-all
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">
+                  <div className="mt-1 text-xs tabular-nums text-slate-500">
                     {m.email} · joined {shortDate(m.created_at)}
                     {(m.clients_owned ?? 0) > 0 && (
                       <> · {m.clients_owned} client{m.clients_owned === 1 ? "" : "s"}</>
@@ -689,9 +707,9 @@ function MemberList({
                       setNotice(null);
                       setRemoving(m);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    className={BTN_GHOST}
                   >
-                    <UserMinus className="h-3.5 w-3.5" />
+                    <UserMinus className="h-4 w-4" />
                     Remove
                   </button>
                 )}
@@ -702,33 +720,33 @@ function MemberList({
       </div>
 
       {removed.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <p className="border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] font-black uppercase tracking-widest text-slate-400">
+        <div className={LIST_CARD}>
+          <p className="border-b border-black/5 bg-cb-cream px-5 py-2.5 text-xs font-medium tabular-nums text-slate-500">
             Removed ({removed.length})
           </p>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-black/5">
             {removed.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
                 <div className="min-w-[200px] flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-slate-500 line-through">{m.name}</span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                    <span className="text-sm font-medium text-slate-500 line-through">{m.name}</span>
+                    <span className={`${PILL} bg-slate-100 text-slate-500`}>
                       {MEMBER_ROLE_LABEL[m.role] ?? m.role}
                     </span>
                   </div>
-                  <div className="mt-1 text-xs text-slate-400">
+                  <div className="mt-1 text-xs tabular-nums text-slate-500">
                     {m.email} · removed {shortDate(m.removed_at ?? null)}
                   </div>
                 </div>
                 <button
                   onClick={() => restore(m)}
                   disabled={busyId === m.id}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+                  className={BTN_SECONDARY}
                 >
                   {busyId === m.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Undo2 className="h-3.5 w-3.5" />
+                    <Undo2 className="h-4 w-4" />
                   )}
                   Restore access
                 </button>
@@ -835,17 +853,17 @@ function RemoveMemberModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white shadow-xl">
-        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+      <div className="w-full max-w-lg rounded-2xl border border-black/5 bg-white">
+        <div className="flex items-start justify-between border-b border-black/5 px-5 py-4">
           <div>
-            <h3 className="text-base font-black text-slate-900">
+            <h3 className="text-base font-semibold text-cb-navy">
               {kept ? "Access removed — account kept" : `Remove ${member.name}?`}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-sm text-slate-500">
               {MEMBER_ROLE_LABEL[member.role] ?? member.role} · {member.email}
             </p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
+          <button onClick={onClose} aria-label="Close" className={ICON_BTN}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -856,7 +874,7 @@ function RemoveMemberModal({
               {member.name} can no longer sign in, but their account was kept rather than deleted —
               deleting it would have erased work that is still referenced on live client files:
             </p>
-            <ul className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+            <ul className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium tabular-nums text-amber-900">
               {kept.map((h) => (
                 <li key={h.label}>
                   {h.count} {h.label}
@@ -864,12 +882,12 @@ function RemoveMemberModal({
                 </li>
               ))}
             </ul>
-            <p className="text-xs leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-slate-500">
               Their name stays on that work. You can bring them back any time with Restore access.
             </p>
             <button
               onClick={() => onDone(`${member.name} no longer has access.`)}
-              className="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
+              className={`w-full ${BTN_PRIMARY}`}
             >
               Got it
             </button>
@@ -884,39 +902,39 @@ function RemoveMemberModal({
 
             {needsHandoff && (
               <div>
-                <p className="mb-2 text-[11px] font-black uppercase tracking-widest text-slate-400">
+                <p className="mb-2 text-sm font-medium tabular-nums text-cb-navy">
                   Their {clients} client{clients === 1 ? "" : "s"}
                 </p>
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 hover:bg-slate-50">
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-black/10 px-3.5 py-2.5 transition-colors hover:bg-slate-50">
                   <input
                     type="radio"
                     checked={mode === "unassign"}
                     onChange={() => setMode("unassign")}
-                    className="mt-0.5"
+                    className="mt-0.5 accent-cb-navy"
                   />
                   <span>
-                    <span className="block text-sm font-bold text-slate-800">Leave unassigned</span>
+                    <span className="block text-sm font-medium text-cb-navy">Leave unassigned</span>
                     <span className="block text-xs text-slate-500">
                       They show up under Unassigned in the pipeline for you to hand out by hand.
                     </span>
                   </span>
                 </label>
-                <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 hover:bg-slate-50">
+                <label className="mt-2 flex cursor-pointer items-start gap-2.5 rounded-xl border border-black/10 px-3.5 py-2.5 transition-colors hover:bg-slate-50">
                   <input
                     type="radio"
                     checked={mode === "transfer"}
                     onChange={() => setMode("transfer")}
-                    className="mt-0.5"
+                    className="mt-0.5 accent-cb-navy"
                   />
                   <span className="flex-1">
-                    <span className="block text-sm font-bold text-slate-800">Give them to</span>
+                    <span className="block text-sm font-medium text-cb-navy">Give them to</span>
                     <select
                       value={toAdvisorId}
                       onChange={(e) => {
                         setToAdvisorId(e.target.value);
                         setMode("transfer");
                       }}
-                      className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm"
+                      className={`mt-1.5 ${INPUT}`}
                     >
                       <option value="">Choose an advisor…</option>
                       {targets.map((t) => (
@@ -932,19 +950,20 @@ function RemoveMemberModal({
             )}
 
             {member.is_catch_all && (
-              <div className="rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-3">
-                <p className="flex items-center gap-1.5 text-sm font-bold text-sky-900">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
+                <p className="flex items-center gap-1.5 text-sm font-medium text-amber-900">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   They&apos;re the catch-all advisor
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-sky-800">
+                <p className="mt-1 text-xs leading-relaxed text-amber-900">
                   Stale files are automatically reassigned to them. Someone else has to take that
                   over, or the reassignment job stops working.
                 </p>
                 <select
                   value={successorId}
                   onChange={(e) => setSuccessorId(e.target.value)}
-                  className="mt-2 w-full rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-sm"
+                  aria-label="New catch-all advisor"
+                  className={`mt-2 ${INPUT}`}
                 >
                   <option value="">Choose the new catch-all advisor…</option>
                   {targets.map((t) => (
@@ -956,19 +975,19 @@ function RemoveMemberModal({
               </div>
             )}
 
-            {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
+            {error && <p className="text-sm font-medium text-red-700">{error}</p>}
 
             <div className="flex gap-2">
               <button
                 onClick={onClose}
-                className="flex-1 rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                className={`flex-1 ${BTN_SECONDARY}`}
               >
                 Cancel
               </button>
               <button
                 onClick={submit}
                 disabled={isPending}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                className={`flex-1 ${BTN_DANGER}`}
               >
                 {isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1013,20 +1032,16 @@ function AdvisorCompliance({ member }: { member: MemberRow }) {
   }
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums">
       {c.onboarding_completed_at ? (
-        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-800">
-          {grandfathered ? "Grandfathered" : "Paperwork complete"}
-        </span>
+        <StatusDot dot="bg-slate-400" label={grandfathered ? "Grandfathered" : "Paperwork complete"} />
       ) : (
-        <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-          Workspace locked
-        </span>
+        <StatusDot dot="bg-amber-500" label="Workspace locked" />
       )}
-      <span className={w9Done ? "font-semibold text-slate-700" : "text-slate-400"}>
+      <span className={w9Done ? "font-medium text-cb-navy" : "text-slate-500"}>
         {w9Done ? `W-9 signed ${shortDate(c.w9_signed_at as string)}` : "W-9 not signed"}
       </span>
-      <span className={checkDone ? "font-semibold text-slate-700" : "text-slate-400"}>
+      <span className={checkDone ? "font-medium text-cb-navy" : "text-slate-500"}>
         {checkDone
           ? `Voided check ${shortDate(c.voided_check_uploaded_at as string)}`
           : "No voided check"}
@@ -1034,17 +1049,17 @@ function AdvisorCompliance({ member }: { member: MemberRow }) {
 
       {(w9Done || checkDone) &&
         (links ? (
-          <span className="flex flex-wrap gap-3 font-bold">
+          <span className="flex flex-wrap gap-3">
             {links.w9_url ? (
               <button
                 type="button"
                 onClick={() => setPreview({ name: `W-9 — ${member.name}.pdf`, url: links.w9_url as string })}
-                className="text-emerald-700 underline underline-offset-4 hover:text-emerald-900"
+                className={FILE_LINK}
               >
                 Open W-9
               </button>
             ) : (
-              w9Done && <span className="font-normal text-slate-400">W-9 file pending</span>
+              w9Done && <span className="text-slate-500">W-9 file pending</span>
             )}
             {links.voided_check_url ? (
               <button
@@ -1055,12 +1070,12 @@ function AdvisorCompliance({ member }: { member: MemberRow }) {
                     url: links.voided_check_url as string,
                   })
                 }
-                className="text-emerald-700 underline underline-offset-4 hover:text-emerald-900"
+                className={FILE_LINK}
               >
                 Open voided check
               </button>
             ) : (
-              checkDone && <span className="font-normal text-slate-400">Check file missing</span>
+              checkDone && <span className="text-slate-500">Check file missing</span>
             )}
           </span>
         ) : (
@@ -1068,9 +1083,9 @@ function AdvisorCompliance({ member }: { member: MemberRow }) {
             type="button"
             onClick={fetchLinks}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 font-bold text-emerald-700 underline underline-offset-4 hover:text-emerald-900 disabled:opacity-50"
+            className={`inline-flex items-center gap-1.5 disabled:opacity-50 ${FILE_LINK}`}
           >
-            {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             View documents
           </button>
         ))}

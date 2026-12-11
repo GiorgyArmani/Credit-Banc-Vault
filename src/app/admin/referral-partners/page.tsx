@@ -14,7 +14,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Users2 } from "lucide-react";
 import { partnerStageFor } from "@/lib/partner-pipeline";
 import { loadPartnerLastDeals } from "@/lib/partner-nudges/last-deal";
 import {
@@ -159,25 +158,15 @@ export default async function AdminReferralPartnersPage() {
   ).replace(/\/+$/, "");
 
   return (
-    <div className="p-6 md:p-10">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-          <Users2 className="h-5 w-5 text-emerald-700" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">
-            Referral Partners
-          </h1>
-          <p className="text-sm text-slate-500">
-            CPAs, bankers and professionals who refer clients. Manage their links,
-            portal access and commission terms.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-6">
-        <ReferralPartnersManager initial={rows} marketingUrl={marketingUrl} />
-      </div>
+    <div>
+      <header className="mb-6">
+        <h1 className="text-2xl font-semibold text-cb-navy">Referral partners</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          CPAs, bankers and other professionals who send us clients: their links,
+          portal access and commission terms
+        </p>
+      </header>
+      <ReferralPartnersManager initial={rows} marketingUrl={marketingUrl} />
     </div>
   );
 }

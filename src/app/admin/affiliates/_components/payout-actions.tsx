@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { useState, useTransition } from "react";
 import {
   retryAffiliatePayout,
@@ -9,6 +8,15 @@ import {
   reopenAffiliatePayout,
   revealPayoutClaimLink,
 } from "../actions";
+
+// Same control recipes as /admin/referral-partners: navy ink, hairlines, mint focus.
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2";
+const BTN = `inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} bg-cb-navy text-white hover:bg-cb-navy/90`;
+const BTN_SECONDARY = `${BTN} border border-black/10 bg-white text-cb-navy hover:bg-slate-50`;
+const BTN_GHOST = `${BTN} text-slate-600 hover:bg-black/5 hover:text-cb-navy`;
+const BTN_DANGER_GHOST = `${BTN} text-red-700 hover:bg-red-50`;
 
 export function PayoutActions({
   payoutId,
@@ -28,15 +36,14 @@ export function PayoutActions({
   if (status === "sent" || status === "delivered") {
     return (
       <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
+        <button
+          type="button"
           disabled={isPending}
           onClick={() => startTransition(async () => { await markPayoutDelivered(payoutId); })}
-          className="border-emerald-200 text-emerald-800 font-bold rounded-xl"
+          className={BTN_SECONDARY}
         >
           Mark delivered
-        </Button>
+        </button>
         <ClaimLinkButton payoutId={payoutId} />
       </div>
     );
@@ -48,15 +55,14 @@ export function PayoutActions({
   if (status === "awaiting_link") {
     return (
       <div className="flex items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
+        <button
+          type="button"
           disabled={isPending}
           onClick={() => startTransition(async () => { await retryAffiliatePayout(payoutId); })}
-          className="border-sky-200 text-sky-700 font-bold rounded-xl"
+          className={BTN_SECONDARY}
         >
           {isPending ? "Checking…" : "Check for link"}
-        </Button>
+        </button>
         <ClaimLinkButton payoutId={payoutId} />
       </div>
     );
@@ -79,15 +85,9 @@ export function PayoutActions({
     };
 
     return (
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={isPending}
-        onClick={reopen}
-        className="border-amber-200 text-amber-800 font-bold rounded-xl"
-      >
+      <button type="button" disabled={isPending} onClick={reopen} className={BTN_SECONDARY}>
         {isPending ? "Reopening…" : "Reopen"}
-      </Button>
+      </button>
     );
   }
 
@@ -100,7 +100,7 @@ export function PayoutActions({
     const prompt = held
       ? "Release this held payout and send the gift card now?"
       : waiting
-        ? "Send this gift card NOW, before the 24h review window closes?"
+        ? "Send this gift card now, before the 24h review window closes?"
         : "Retry sending this gift card?";
     if (!window.confirm(prompt)) return;
     startTransition(async () => { await retryAffiliatePayout(payoutId); });
@@ -113,30 +113,18 @@ export function PayoutActions({
 
   return (
     <div className="flex items-center gap-2">
-      <Button
-        size="sm"
+      {/* While waiting, Cancel is the action that matters, so Send now stays secondary. */}
+      <button
+        type="button"
         disabled={isPending}
-        variant={waiting ? "outline" : "default"}
         onClick={send}
-        className={
-          waiting
-            ? "border-emerald-200 text-emerald-800 font-bold rounded-xl"
-            : held
-              ? "bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl"
-              : "bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl"
-        }
+        className={waiting ? BTN_SECONDARY : BTN_PRIMARY}
       >
         {isPending ? "Sending…" : held ? "Release & send" : waiting ? "Send now" : "Retry send"}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={isPending}
-        onClick={cancel}
-        className="text-red-600 hover:text-red-700 hover:bg-red-50 font-bold rounded-xl"
-      >
+      </button>
+      <button type="button" disabled={isPending} onClick={cancel} className={BTN_DANGER_GHOST}>
         Cancel
-      </Button>
+      </button>
     </div>
   );
 }
@@ -161,14 +149,14 @@ function ClaimLinkButton({ payoutId }: { payoutId: string }) {
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className="truncate text-xs font-bold text-sky-700 underline"
+          className={`truncate rounded text-xs text-cb-navy underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-cb-navy ${FOCUS}`}
         >
           {link}
         </a>
         <button
           type="button"
           onClick={() => navigator.clipboard?.writeText(link)}
-          className="self-start text-[11px] font-bold uppercase tracking-wide text-emerald-900/50"
+          className={`self-start rounded text-xs font-medium text-slate-600 transition-colors hover:text-cb-navy ${FOCUS}`}
         >
           Copy
         </button>
@@ -178,9 +166,8 @@ function ClaimLinkButton({ payoutId }: { payoutId: string }) {
 
   return (
     <div className="flex flex-col gap-1">
-      <Button
-        size="sm"
-        variant="ghost"
+      <button
+        type="button"
         disabled={isPending}
         onClick={() =>
           startTransition(async () => {
@@ -189,11 +176,11 @@ function ClaimLinkButton({ payoutId }: { payoutId: string }) {
             else setError(res.error ?? "No claim link");
           })
         }
-        className="text-emerald-900/60 hover:text-emerald-900 font-bold rounded-xl"
+        className={BTN_GHOST}
       >
         {isPending ? "…" : "Claim link"}
-      </Button>
-      {error && <span className="max-w-[14rem] text-[11px] font-medium text-red-600">{error}</span>}
+      </button>
+      {error && <span className="max-w-xs text-xs text-red-700">{error}</span>}
     </div>
   );
 }

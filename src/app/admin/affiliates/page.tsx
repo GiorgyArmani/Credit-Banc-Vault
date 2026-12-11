@@ -10,7 +10,6 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PayoutActions } from "./_components/payout-actions";
-import { Gift } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +25,13 @@ const PAYOUT_LABELS: Record<string, string> = {
   failed: "Failed",
   canceled: "Canceled",
 };
+
+// Ledger look, same recipes as /admin/reports.
+const CARD = "rounded-2xl border border-black/5 bg-white p-5 sm:p-6";
+const TH = "pb-2 text-left text-xs font-medium text-slate-500";
+const TH_NUM = "whitespace-nowrap pb-2 pl-3 text-right text-xs font-medium text-slate-500";
+const TD = "py-2.5";
+const TD_NUM = "py-2.5 pl-3 text-right tabular-nums";
 
 function fmtMoney(n: number): string {
   return n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -117,55 +123,52 @@ export default async function AdminAffiliatesPage() {
     .reduce((s, p) => s + Number(p.commission_amount || 0), 0);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10 space-y-10">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center">
-          <Gift className="w-5 h-5 text-emerald-600" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-black text-emerald-950 tracking-tight">Affiliate Program</h1>
-          <p className="text-emerald-900/50 font-bold text-sm">
-            {affRows.length} affiliates · {fmtMoney(totalPaid)} rewards paid
-          </p>
-        </div>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 py-10 space-y-6">
+      <header>
+        <h1 className="text-2xl font-semibold text-cb-navy">Affiliate program</h1>
+        <p className="mt-1 text-sm text-slate-600 tabular-nums">
+          {affRows.length} affiliates · <span className="text-cb-emerald700">{fmtMoney(totalPaid)}</span> rewards paid
+        </p>
+      </header>
 
       {/* affiliates */}
-      <section className="rounded-3xl border border-emerald-100 bg-white overflow-hidden">
-        <div className="px-6 py-5 border-b border-emerald-50">
-          <h2 className="font-black text-emerald-950 uppercase tracking-tight">Affiliates</h2>
-        </div>
+      <section className={CARD}>
+        <h2 className="mb-4 text-base font-semibold text-cb-navy">Affiliates</h2>
         {affRows.length === 0 ? (
-          <div className="px-6 py-12 text-center text-emerald-900/40 font-bold">No affiliates yet.</div>
+          <p className="py-8 text-center text-sm text-slate-500">No affiliates yet</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="text-[10px] font-black uppercase tracking-[0.15em] text-emerald-900/40">
-                  <th className="px-6 py-3">Affiliate</th>
-                  <th className="px-6 py-3">Code</th>
-                  <th className="px-6 py-3">Clicks</th>
-                  <th className="px-6 py-3">Referrals</th>
-                  <th className="px-6 py-3">Funded</th>
-                  <th className="px-6 py-3">Paid</th>
-                  <th className="px-6 py-3">Status</th>
+            <table className="w-full text-sm">
+              <thead className="border-b border-black/5">
+                <tr>
+                  <th className={TH}>Affiliate</th>
+                  <th className={TH}>Code</th>
+                  <th className={TH_NUM}>Clicks</th>
+                  <th className={TH_NUM}>Referrals</th>
+                  <th className={TH_NUM}>Funded</th>
+                  <th className={TH_NUM}>Paid</th>
+                  <th className={`${TH} pl-6`}>Status</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-black/5 text-cb-navy">
                 {affRows.map((a) => (
-                  <tr key={a.id} className="border-t border-emerald-50 font-bold text-emerald-950">
-                    <td className="px-6 py-4">
-                      <div>{[a.first_name, a.last_name].filter(Boolean).join(" ") || "—"}</div>
-                      <div className="text-emerald-900/50 text-sm">{a.email}</div>
+                  <tr key={a.id}>
+                    <td className={TD}>
+                      <div className="font-medium">{[a.first_name, a.last_name].filter(Boolean).join(" ") || "—"}</div>
+                      <div className="text-slate-500">{a.email}</div>
                     </td>
-                    <td className="px-6 py-4 text-emerald-900/60 font-mono text-sm">{a.referral_code}</td>
-                    <td className="px-6 py-4">{a.link_clicks ?? 0}</td>
-                    <td className="px-6 py-4">{referralsByAff.get(a.id) ?? 0}</td>
-                    <td className="px-6 py-4">{fundedByAff.get(a.id) ?? 0}</td>
-                    <td className="px-6 py-4">{fmtMoney(paidByAff.get(a.id) ?? 0)}</td>
-                    <td className="px-6 py-4">
-                      <span className="inline-block rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs uppercase tracking-wide">
-                        {a.status}
+                    <td className={`${TD} font-mono text-xs text-slate-600`}>{a.referral_code}</td>
+                    <td className={TD_NUM}>{a.link_clicks ?? 0}</td>
+                    <td className={TD_NUM}>{referralsByAff.get(a.id) ?? 0}</td>
+                    <td className={TD_NUM}>{fundedByAff.get(a.id) ?? 0}</td>
+                    <td className={`${TD_NUM} ${(paidByAff.get(a.id) ?? 0) > 0 ? 'text-cb-emerald700' : 'text-slate-400'}`}>{fmtMoney(paidByAff.get(a.id) ?? 0)}</td>
+                    <td className={`${TD} pl-6`}>
+                      <span className="inline-flex items-center gap-2 text-slate-600">
+                        <span
+                          aria-hidden
+                          className={`h-2 w-2 shrink-0 rounded-full ${a.status === "active" ? "bg-cb-mint" : "bg-slate-300"}`}
+                        />
+                        <span className="first-letter:uppercase">{a.status}</span>
                       </span>
                     </td>
                   </tr>
@@ -177,71 +180,71 @@ export default async function AdminAffiliatesPage() {
       </section>
 
       {/* payouts */}
-      <section className="rounded-3xl border border-emerald-100 bg-white overflow-hidden">
-        <div className="px-6 py-5 border-b border-emerald-50">
-          <h2 className="font-black text-emerald-950 uppercase tracking-tight">Payouts</h2>
-        </div>
+      <section className={CARD}>
+        <h2 className="mb-4 text-base font-semibold text-cb-navy">Payouts</h2>
         {payoutRows.length === 0 ? (
-          <div className="px-6 py-12 text-center text-emerald-900/40 font-bold">No payouts yet.</div>
+          <p className="py-8 text-center text-sm text-slate-500">No payouts yet</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="text-[10px] font-black uppercase tracking-[0.15em] text-emerald-900/40">
-                  <th className="px-6 py-3">Affiliate</th>
-                  <th className="px-6 py-3">Amount</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Order</th>
-                  <th className="px-6 py-3">Date</th>
-                  <th className="px-6 py-3">Action</th>
+            <table className="w-full text-sm">
+              <thead className="border-b border-black/5">
+                <tr>
+                  <th className={TH}>Affiliate</th>
+                  <th className={TH_NUM}>Amount</th>
+                  <th className={`${TH} pl-6`}>Status</th>
+                  <th className={TH}>Order</th>
+                  <th className={TH}>Date</th>
+                  <th className={TH}>Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-black/5 text-cb-navy">
                 {payoutRows.map((p: any) => {
                   const aff = p.affiliates;
                   const held = isHeld(p);
                   const waiting = isWaiting(p);
                   return (
-                    <tr key={p.id} className="border-t border-emerald-50 font-bold text-emerald-950">
-                      <td className="px-6 py-4">
-                        <div>{aff ? [aff.first_name, aff.last_name].filter(Boolean).join(" ") : "—"}</div>
-                        <div className="text-emerald-900/50 text-sm">{aff?.email}</div>
+                    <tr key={p.id} className="align-top">
+                      <td className={`${TD} pr-3`}>
+                        <div className="font-medium">{aff ? [aff.first_name, aff.last_name].filter(Boolean).join(" ") : "—"}</div>
+                        <div className="text-slate-500">{aff?.email}</div>
                       </td>
-                      <td className="px-6 py-4">{fmtMoney(Number(p.commission_amount || 0))}</td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={
-                            "inline-block rounded-full px-3 py-1 text-xs uppercase tracking-wide " +
-                            (p.status === "failed"
-                              ? "bg-red-50 text-red-600"
-                              : held
-                                ? "bg-amber-50 text-amber-700"
-                                : p.status === "canceled"
-                                  ? "bg-slate-100 text-slate-500"
-                                  : waiting
-                                    ? "bg-sky-50 text-sky-700"
-                                    : "bg-emerald-50 text-emerald-700")
-                          }
-                        >
+                      <td className={`${TD_NUM} text-cb-emerald700`}>{fmtMoney(Number(p.commission_amount || 0))}</td>
+                      <td className={`${TD} pl-6 pr-3`}>
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span
+                            aria-hidden
+                            className={
+                              "h-2 w-2 shrink-0 rounded-full " +
+                              (p.status === "failed"
+                                ? "bg-red-500"
+                                : held
+                                  ? "bg-amber-400"
+                                  : p.status === "canceled"
+                                    ? "bg-slate-300"
+                                    : waiting
+                                      ? "bg-amber-400"
+                                      : "bg-cb-mint")
+                            }
+                          />
                           {held ? "Held" : PAYOUT_LABELS[p.status] ?? p.status}
                         </span>
                         {/* Why a payout is sitting unsent. A queued row is on the
                             24h clock and still cancellable, so say when it goes —
                             that window is the only chance to stop the money. */}
                         {waiting && (
-                          <div className="mt-1 text-xs font-bold text-sky-700">
+                          <div className="mt-1 text-xs tabular-nums text-amber-700">
                             Sends {untilRelease(p.release_at)}
                           </div>
                         )}
                         {(p.hold_reason || p.error) && (
-                          <div className="mt-1 max-w-xs text-xs font-medium text-emerald-900/60">
+                          <div className="mt-1 max-w-xs text-xs text-slate-500">
                             {p.hold_reason || p.error}
                           </div>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-emerald-900/50 font-mono text-xs">{p.giftronaut_order_id || "—"}</td>
-                      <td className="px-6 py-4 text-emerald-900/60">{fmtDate(p.created_at)}</td>
-                      <td className="px-6 py-4">
+                      <td className={`${TD} pr-3 font-mono text-xs text-slate-500`}>{p.giftronaut_order_id || "—"}</td>
+                      <td className={`${TD} pr-3 whitespace-nowrap tabular-nums text-slate-600`}>{fmtDate(p.created_at)}</td>
+                      <td className={TD}>
                         <PayoutActions
                           payoutId={p.id}
                           status={p.status}

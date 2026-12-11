@@ -75,19 +75,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const currentTitle = useMemo(() => {
     const map: Record<string, string> = {
-      '/admin/dashboard': 'Admin Portal',
-      '/admin/uw/dashboard': 'Review Queue',
-      '/admin/uw/bank-analysis': 'Bank Analysis',
-      '/admin/uw/lender-match': 'Lender Match',
-      '/admin/uw/lender-guidelines': 'Lender Database',
-      '/admin/uw/loan-types': 'Loan Types',
+      '/admin/dashboard': 'Admin portal',
+      '/admin/reports': 'Reports',
+      '/admin/uw/dashboard': 'Review queue',
+      '/admin/uw/bank-analysis': 'Bank analysis',
+      '/admin/uw/lender-match': 'Lender match',
+      '/admin/uw/lender-guidelines': 'Lender database',
+      '/admin/uw/loan-types': 'Loan types',
       '/admin/pipeline': 'Pipeline',
       '/admin/prospects': 'Prospects',
       '/admin/clients': 'Clients',
       '/admin/affiliates': 'Affiliates',
-      '/admin/referral-partners': 'Referral Partners',
+      '/admin/referral-partners': 'Referral partners',
       '/admin/webinars': 'Webinars',
-      '/admin/resources': 'Resource Library',
+      '/admin/resources': 'Resource library',
+      '/admin/partner-plus': 'Partner+',
+      '/admin/team': 'Team access',
     }
     const key = Object.keys(map).find(k => pathname?.startsWith(k))
     return key ? map[key] : 'Admin'
@@ -104,7 +107,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       <div className={clsx('flex min-h-screen flex-col', collapsed ? 'md:ml-20' : 'md:ml-72')}>
         {/* Topbar (Mobile) */}
-        <header className="sticky top-0 z-30 bg-white border-b border-slate-200 md:hidden">
+        <header className="sticky top-0 z-30 bg-white border-b border-black/5 md:hidden">
           <div className="h-14 px-3 flex items-center justify-between">
             <button
               onClick={() => setMobileOpen(true)}
@@ -113,7 +116,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             >
               <Menu className="h-6 w-6 text-slate-600" />
             </button>
-            <div className="text-sm font-black text-slate-900 uppercase tracking-widest">{currentTitle}</div>
+            <div className="text-sm font-semibold text-cb-navy">{currentTitle}</div>
             <NotificationBell clientBasePath="/admin/clients" />
           </div>
           {/* Search row — desktop keeps it in the topbar; mobile gets its own row. */}
@@ -123,9 +126,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Topbar (Desktop) */}
-        <header className="hidden md:flex sticky top-0 z-30 w-full px-8 py-3 h-16 bg-white border-b border-slate-200 shadow-sm items-center justify-between gap-6">
+        <header className="hidden md:flex sticky top-0 z-30 w-full px-8 py-3 h-16 bg-white border-b border-black/5 items-center justify-between gap-6">
           <div className="flex items-center gap-3 shrink-0">
-            <span className="text-xs font-black uppercase tracking-[0.2em] text-emerald-500">
+            <span className="text-sm font-medium text-slate-500">
               {currentTitle}
             </span>
           </div>
@@ -134,7 +137,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="flex items-center gap-4 shrink-0">
             <NotificationBell clientBasePath="/admin/clients" />
-            <div className="h-8 w-px bg-slate-200"></div>
+            <div className="h-8 w-px bg-black/10"></div>
             <ProfilePhotoButton
               name={profile?.name ?? ''}
               photoUrl={profile?.avatarUrl ?? null}

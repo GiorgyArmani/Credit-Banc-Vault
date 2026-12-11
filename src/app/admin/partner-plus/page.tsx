@@ -41,16 +41,15 @@ export default async function AdminPartnerPlusPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-600">Partner+</p>
-        <h1 className="mt-1 text-2xl font-extrabold text-slate-900">Paying external advisors</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          $100/month per login. Deactivate cuts off a desk regardless of payment; comp opens one with no subscription.
-          Invoices, refunds and cards live in Stripe.
+      <header>
+        <h1 className="text-2xl font-semibold text-cb-navy">Partner+</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Paying external advisors, <span className="tabular-nums">$100/month</span> per login. Deactivate cuts off a
+          desk regardless of payment; comp opens one with no subscription. Invoices, refunds and cards live in Stripe
         </p>
-      </div>
+      </header>
       {error ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           Could not load Partner+ accounts ({error.message}). Has migration 20260914_partner_plus been applied?
         </div>
       ) : (

@@ -14,17 +14,11 @@ import {
   Database,
   Users,
   LayoutGrid,
-  ArrowRight,
-  ShieldCheck,
   UserCog,
-  Star,
-  TrendingUp,
-  TrendingDown,
-  Clock,
-  Minus,
-  Timer,
   Zap,
   Handshake,
+  ChevronRight,
+  type LucideIcon,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { resolve_range, compute_delta, type ResolvedRange } from './_lib/range'
@@ -34,7 +28,6 @@ import { fetchAllRows } from '@/lib/supabase/fetch-all'
 import { DateRangePicker } from './_components/date-range-picker'
 import { AdvisorFilter } from './_components/advisor-filter'
 import { FundedSparkline } from './_components/funded-sparkline'
-import { ConversionFunnel } from './_components/conversion-funnel'
 
 // 30-day activity window for Active / Stale classification. Activity sources
 // are document uploads (any role) and pipeline status changes — see the
@@ -88,9 +81,9 @@ const FUNNEL_STAGES = [
 const STAGE_LABEL: Record<string, string> = {
   created: 'Created',
   onboarding: 'Onboarding',
-  documents_requested: 'Docs Req.',
-  documents_received: 'Docs In',
-  under_review: 'In Review',
+  documents_requested: 'Docs requested',
+  documents_received: 'Docs received',
+  under_review: 'In review',
   lender_matched: 'Matched',
   consulting_program: 'Consulting',
   funded: 'Funded',
@@ -509,7 +502,7 @@ async function load_metrics(
   }
   const funded_series = Array.from(series_map.entries())
     .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([date, v]) => ({ date: date.slice(5), amount: v.amount, count: v.count })) // MM-DD
+    .map(([date, v]) => ({ date, amount: v.amount, count: v.count })) // YYYY-MM-DD; the chart formats it
 
   // ─── Time-to-fund (days from vault creation to funded event in range) ──
   const ttf_days: number[] = []
@@ -582,47 +575,76 @@ async function load_metrics(
   }
 }
 
-// ─── Tool card data ───────────────────────────────────────────────────────
-const uwTools = [
-  { label: 'Review Queue', desc: 'Review and process client files submitted for underwriting.', href: '/admin/uw/dashboard', icon: LayoutDashboard, color: 'from-emerald-50 to-emerald-100/50', iconColor: 'text-emerald-500', border: 'border-emerald-100' },
-  { label: 'Bank Analysis', desc: 'Run detailed bank statement analysis on client accounts.', href: '/admin/uw/bank-analysis', icon: BarChart3, color: 'from-emerald-50 to-emerald-100/50', iconColor: 'text-emerald-500', border: 'border-emerald-100' },
-  { label: 'Lender Match', desc: 'Match client profiles against active lender programs.', href: '/admin/uw/lender-match', icon: Search, color: 'from-emerald-50 to-emerald-100/50', iconColor: 'text-emerald-500', border: 'border-emerald-100' },
-  { label: 'Lender Database', desc: 'Manage and configure lender guidelines and programs.', href: '/admin/uw/lender-guidelines', icon: Database, color: 'from-emerald-50 to-emerald-100/50', iconColor: 'text-emerald-500', border: 'border-emerald-100' },
+// ─── Tool links ───────────────────────────────────────────────────────────
+type ToolLink = { label: string; desc: string; href: string; icon: LucideIcon }
+
+const uwTools: ToolLink[] = [
+  { label: 'Review queue', desc: 'Files submitted for underwriting', href: '/admin/uw/dashboard', icon: LayoutDashboard },
+  { label: 'Bank analysis', desc: 'Bank statement analysis on client accounts', href: '/admin/uw/bank-analysis', icon: BarChart3 },
+  { label: 'Lender match', desc: 'Match client profiles against lender programs', href: '/admin/uw/lender-match', icon: Search },
+  { label: 'Lender database', desc: 'Lender guidelines and programs', href: '/admin/uw/lender-guidelines', icon: Database },
 ]
-const advisorTools = [
-  { label: 'Pipeline', desc: 'Drag-and-drop Kanban board to manage deals through all stages.', href: '/admin/pipeline', icon: LayoutGrid, color: 'from-blue-50 to-blue-100/50', iconColor: 'text-blue-500', border: 'border-blue-100' },
-  { label: 'Prospects', desc: 'Active pipeline — files not yet funded.', href: '/admin/prospects', icon: Users, color: 'from-blue-50 to-blue-100/50', iconColor: 'text-blue-500', border: 'border-blue-100' },
-  { label: 'Clients', desc: 'Funded customer book.', href: '/admin/clients', icon: Users, color: 'from-blue-50 to-blue-100/50', iconColor: 'text-blue-500', border: 'border-blue-100' },
-  { label: 'New Funding', desc: 'Submit a new client vault for the funding pipeline.', href: '/admin/clients/new', icon: UserCog, color: 'from-blue-50 to-blue-100/50', iconColor: 'text-blue-500', border: 'border-blue-100' },
-  { label: 'Fast Funding', desc: 'One-page speed form — create a client on the call and send the signing link instantly.', href: '/admin/clients/new/speed', icon: Zap, color: 'from-emerald-50 to-emerald-100/50', iconColor: 'text-emerald-500', border: 'border-emerald-100' },
-  { label: 'Referral Partners', desc: 'CPAs, bankers and professionals who refer clients — their links, portal access and commission terms.', href: '/admin/referral-partners', icon: Handshake, color: 'from-blue-50 to-blue-100/50', iconColor: 'text-blue-500', border: 'border-blue-100' },
+const advisorTools: ToolLink[] = [
+  { label: 'Pipeline', desc: 'Kanban board of every deal by stage', href: '/admin/pipeline', icon: LayoutGrid },
+  { label: 'Prospects', desc: 'Files not yet funded', href: '/admin/prospects', icon: Users },
+  { label: 'Clients', desc: 'Funded customer book', href: '/admin/clients', icon: Users },
+  { label: 'New funding', desc: 'Open a new client vault', href: '/admin/clients/new', icon: UserCog },
+  { label: 'Fast funding', desc: 'Create a client on the call and send the signing link', href: '/admin/clients/new/speed', icon: Zap },
+  { label: 'Referral partners', desc: 'Partner links, portal access and commission terms', href: '/admin/referral-partners', icon: Handshake },
 ]
 
-function ToolCard({ label, desc, href, icon: Icon, color, iconColor, border }: (typeof uwTools)[0]) {
+const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2'
+const CARD = 'rounded-2xl border border-black/5 bg-white p-5 sm:p-6'
+const LINK = `rounded text-sm font-medium text-cb-navy underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-cb-navy ${FOCUS}`
+const ROW_LINK = `-mx-2 block rounded-lg px-2 py-3 transition-colors hover:bg-cb-cream ${FOCUS}`
+
+function ToolList({ title, tools }: { title: string; tools: ToolLink[] }) {
   return (
-    <Link href={href}>
-      <div className={`group relative flex flex-col gap-4 p-6 rounded-2xl border ${border} bg-gradient-to-br ${color} hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 cursor-pointer h-full`}>
-        <div className={`w-11 h-11 rounded-xl bg-white border ${border} flex items-center justify-center shrink-0 shadow-sm`}>
-          <Icon className={`h-5 w-5 ${iconColor}`} />
-        </div>
-        <div className="flex-1">
-          <h3 className="text-base font-black text-slate-900 mb-1">{label}</h3>
-          <p className="text-sm text-slate-600 leading-relaxed">{desc}</p>
-        </div>
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-500 group-hover:text-slate-900 transition-colors duration-200">
-          Open <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform duration-200" />
-        </div>
-      </div>
-    </Link>
+    <section className={CARD}>
+      <h2 className="text-base font-semibold text-cb-navy">{title}</h2>
+      <ul className="mt-2 divide-y divide-black/5">
+        {tools.map(({ label, desc, href, icon: Icon }) => (
+          <li key={href}>
+            <Link href={href} className={`group flex items-center gap-3 ${ROW_LINK}`}>
+              <Icon aria-hidden className="h-4 w-4 shrink-0 text-slate-500" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-cb-navy">{label}</span>
+                <span className="block truncate text-sm text-slate-500">{desc}</span>
+              </span>
+              <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-cb-navy" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
-const fmt_money = (v: number) => `$${Math.round(v).toLocaleString()}`
+function SectionHead({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-start justify-between gap-4">
+      <div>
+        <h2 className="text-base font-semibold text-cb-navy">{title}</h2>
+        {sub && <p className="mt-0.5 text-sm text-slate-500">{sub}</p>}
+      </div>
+      {action}
+    </div>
+  )
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-8 text-center text-sm text-slate-500">{children}</p>
+}
+
+const fmt_money = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`
 const fmt_compact_money = (v: number) => {
   if (v >= 1_000_000) return `$${(v / 1_000_000).toFixed(1)}M`
   if (v >= 1_000) return `$${(v / 1_000).toFixed(1)}K`
   return `$${Math.round(v)}`
 }
+const fmt_date = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 interface PageProps {
   searchParams: Promise<{ range?: string; from?: string; to?: string; advisor?: string }>
@@ -651,389 +673,317 @@ export default async function AdminDashboardPage({ searchParams }: PageProps) {
   }))
   const selected_advisor = advisor_id ? advisor_options.find((a) => a.id === advisor_id) : null
 
-  const max_pipeline = Math.max(1, ...Object.values(m.pipeline_counts))
-
   const funded_delta = compute_delta(m.funded_amount, m.prior_funded_amount)
-  const funded_count_delta = compute_delta(m.funded_count, m.prior_funded_count)
   const signups_delta = compute_delta(m.signups, m.prior_signups)
+  const prior_label = `previous ${plural(range.days, 'day')}`
+
+  // Live stages get bars; the end states and the derived stale bucket are
+  // counts, so "190 declined" can't dwarf the work that's actually moving.
+  const live_stages = PIPELINE_STAGES.filter((s) => IN_FLIGHT_STAGES.has(s))
+  const max_live = Math.max(1, ...live_stages.map((s) => m.pipeline_counts[s] ?? 0))
+  const live_total = live_stages.reduce((sum, s) => sum + (m.pipeline_counts[s] ?? 0), 0)
+  const funnel_top = m.funnel[0]?.count ?? 0
 
   return (
-    <div className="space-y-12">
-      {/* Hero */}
-      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-        <div className="flex items-start gap-5">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-xl shadow-emerald-500/20 shrink-0">
-            <ShieldCheck className="h-7 w-7 text-white" />
-          </div>
-          <div>
-            <h1 className="text-3xl font-black text-slate-900 tracking-tight leading-none mb-2">
-              Admin Command Center
-            </h1>
-            <p className="text-slate-600 text-base leading-relaxed max-w-2xl">
-              Operational view of the funding pipeline. KPIs scoped to <span className="font-bold text-slate-900">{range.label.toLowerCase()}</span>{selected_advisor ? <> · advisor <span className="font-bold text-slate-900">{selected_advisor.name}</span></> : null}; deltas compare to the prior {range.days}-day window.
-            </p>
-          </div>
+    <div className="space-y-6">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-cb-navy">Overview</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {range.label} for {selected_advisor ? selected_advisor.name : 'all advisors'}, compared with the {prior_label}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           <AdvisorFilter advisors={advisor_options} />
           <DateRangePicker />
         </div>
-      </div>
+      </header>
 
-      {/* Top metric tiles */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <MetricTile
-          label="Active deals"
-          value={String(m.total_active)}
-          icon={TrendingUp}
-          tone="emerald"
-          hint={`Activity in last ${ACTIVITY_WINDOW_DAYS} days`}
+      {/* Headline numbers: one strip, money first. */}
+      <section aria-label="Key numbers" className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-black/5 bg-black/5 lg:grid-cols-5">
+        <Stat
+          label="Funded"
+          value={fmt_compact_money(m.funded_amount)}
+          money
+          note={plural(m.funded_count, 'deal')}
+          delta={funded_delta}
+          prior_label={prior_label}
         />
-        {/* Counts files with lenders selected and not yet pushed out. It never
-            was a review queue, and there is no admin review left to wait on, so
-            the old "Pending lender reviews" label described a state that cannot
-            exist. Slate, not amber: this is UW's queue to work, not an admin
-            alarm. */}
-        <MetricTile
+        <Stat label="Pipeline" value={fmt_compact_money(m.total_pipeline_amount)} note="Requested on live files" />
+        <Stat label="Active deals" value={String(m.total_active)} note={`Activity in the last ${ACTIVITY_WINDOW_DAYS} days`} />
+        {/* Files with lenders selected and not yet pushed out. It never was a
+            review queue, and there is no admin review left to wait on. This is
+            UW's queue to work, not an admin alarm. */}
+        <Stat
           label="Awaiting submission"
           value={String(m.pending_lender_reviews)}
-          icon={Star}
-          tone="slate"
-          hint={m.pending_lender_reviews > 0 ? 'Lenders cleared, not yet sent out' : 'All caught up'}
+          note={m.pending_lender_reviews > 0 ? 'Lenders chosen, not sent yet' : 'All caught up'}
         />
-        <MetricTile
-          label="Pipeline $"
-          value={fmt_compact_money(m.total_pipeline_amount)}
-          icon={LayoutGrid}
-          tone="blue"
-          hint="In-flight, requested capital"
-        />
-        <MetricTile
-          label="Funded in range"
-          value={fmt_compact_money(m.funded_amount)}
-          icon={ShieldCheck}
-          tone="emerald"
-          delta={funded_delta}
-          hint={`${m.funded_count} ${m.funded_count === 1 ? 'deal' : 'deals'}${funded_count_delta.abs !== 0 ? ` · ${funded_count_delta.abs > 0 ? '+' : ''}${funded_count_delta.abs} vs prior` : ''}`}
-        />
-        <MetricTile
-          label="New signups"
-          value={String(m.signups)}
-          icon={Users}
-          tone="blue"
-          delta={signups_delta}
-        />
-      </div>
+        <Stat label="New signups" value={String(m.signups)} delta={signups_delta} prior_label={prior_label} />
+      </section>
 
-      {/* Charts row: funded over time + time-to-fund stats */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section className="lg:col-span-2 bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-3">
+      {/* The moment: how the period's funding built up. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className={`${CARD} lg:col-span-2`}>
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-base font-black text-slate-900">Funded over time</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Total {fmt_money(m.funded_amount)} across {range.days} {range.days === 1 ? 'day' : 'days'}</p>
+              <h2 className="text-base font-semibold text-cb-navy">Funded</h2>
+              <p className="mt-1 font-headline text-4xl font-semibold tabular-nums text-cb-emerald700">
+                {fmt_money(m.funded_amount)}
+              </p>
             </div>
+            <p className="text-sm tabular-nums text-slate-500">
+              {plural(m.funded_count, 'deal')} · {range.label.toLowerCase()}
+            </p>
           </div>
           <FundedSparkline data={m.funded_series} />
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Timer className="h-4 w-4 text-slate-400" />
-              <h2 className="text-base font-black text-slate-900">Time to fund</h2>
-            </div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{m.time_to_fund.samples} {m.time_to_fund.samples === 1 ? 'deal' : 'deals'}</span>
-          </div>
+        <section className={CARD}>
+          <SectionHead title="Time to fund" sub={`From file created to funded, ${plural(m.time_to_fund.samples, 'deal')}`} />
           {m.time_to_fund.samples === 0 ? (
-            <p className="text-sm text-slate-400 italic py-8 text-center">No funding events in range.</p>
+            <Empty>No deals funded in this range</Empty>
           ) : (
-            <div className="space-y-4 pt-2">
+            <dl className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Median</p>
-                <p className="text-3xl font-black text-emerald-600 leading-none">{m.time_to_fund.median.toFixed(0)}<span className="text-base text-slate-400 ml-1">days</span></p>
+                <dt className="text-sm text-slate-600">Median</dt>
+                <dd className="mt-1 font-headline text-3xl font-semibold tabular-nums text-cb-navy">
+                  {m.time_to_fund.median.toFixed(0)}
+                  <span className="ml-1 text-base font-normal text-slate-500">days</span>
+                </dd>
               </div>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">P90 (slowest 10%)</p>
-                <p className="text-3xl font-black text-slate-900 leading-none">{m.time_to_fund.p90.toFixed(0)}<span className="text-base text-slate-400 ml-1">days</span></p>
+                <dt className="text-sm text-slate-600">Slowest 10%</dt>
+                <dd className="mt-1 font-headline text-3xl font-semibold tabular-nums text-cb-navy">
+                  {m.time_to_fund.p90.toFixed(0)}
+                  <span className="ml-1 text-base font-normal text-slate-500">days</span>
+                </dd>
               </div>
-            </div>
+            </dl>
           )}
-        </section>
-      </div>
 
-      {/* Funded deals: who funded, and each deal */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-base font-black text-slate-900">Funded by lender</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {fmt_money(m.funded_amount)} across {m.funded_count} {m.funded_count === 1 ? 'deal' : 'deals'} · {m.funded_by_lender.length} {m.funded_by_lender.length === 1 ? 'lender' : 'lenders'}
-              </p>
-            </div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{range.label}</span>
-          </div>
-          {m.funded_by_lender.length === 0 ? (
-            <p className="text-sm text-slate-400 italic py-8 text-center">No funding events in range.</p>
-          ) : (
-            <div className="space-y-3">
-              {m.funded_by_lender.map((l) => (
-                <div key={l.lender}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-sm font-bold text-slate-900 truncate">{l.lender}</p>
-                    <p className="text-sm font-black text-emerald-600 shrink-0">{fmt_money(l.amount)}</p>
-                  </div>
-                  <div className="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max(l.share * 100, 2)}%` }} />
-                  </div>
-                  <p className="mt-1 text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    {l.deals} {l.deals === 1 ? 'deal' : 'deals'} · {(l.share * 100).toFixed(0)}% of funded · avg {fmt_compact_money(l.amount / l.deals)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-black text-slate-900">Funded deals</h2>
-            <Link href="/admin/clients" className="text-xs font-bold text-emerald-600 hover:text-emerald-700">
-              Funded book →
-            </Link>
-          </div>
-          {m.funded_deals.length === 0 ? (
-            <p className="text-sm text-slate-400 italic py-8 text-center">No funding events in range.</p>
-          ) : (
-            <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-              {m.funded_deals.map((d) => (
-                <Link key={`${d.client_id}:${d.funded_at}`} href={`/admin/clients/${d.client_id}`} className="block py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">{d.company_name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {d.lender} · {new Date(d.funded_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      </p>
+          <div className="mt-6 border-t border-black/5 pt-5">
+            <h3 className="text-sm font-medium text-cb-navy">By lender</h3>
+            {m.funded_by_lender.length === 0 ? (
+              <p className="mt-2 text-sm text-slate-500">No lenders yet</p>
+            ) : (
+              <ul className="mt-3 space-y-3">
+                {m.funded_by_lender.map((l) => (
+                  <li key={l.lender}>
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate text-cb-navy">{l.lender}</span>
+                      <span className="shrink-0 font-medium tabular-nums text-cb-emerald700">{fmt_money(l.amount)}</span>
                     </div>
-                    <span className="text-sm font-black text-emerald-600 shrink-0">{fmt_money(d.amount)}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-cb-mint" style={{ width: `${Math.max(l.share * 100, 2)}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs tabular-nums text-slate-500">
+                      {plural(l.deals, 'deal')}, {(l.share * 100).toFixed(0)}% of funded, avg {fmt_compact_money(l.amount / l.deals)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </section>
       </div>
 
-      {/* Funnel + Pipeline snapshot */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <h2 className="text-base font-black text-slate-900">Conversion funnel</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Of {m.funnel[0]?.count ?? 0} clients created in range, how many reached each stage</p>
-            </div>
-          </div>
-          <ConversionFunnel data={m.funnel} />
-        </section>
-
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-base font-black text-slate-900">Pipeline snapshot</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Current count per stage · avg days in stage</p>
-            </div>
-            <Link href="/admin/advisor/pipeline" className="text-xs font-bold text-emerald-600 hover:text-emerald-700">
-              Open Kanban →
-            </Link>
-          </div>
-          <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-2">
-            {SNAPSHOT_STAGES.map((stage) => {
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <section className={CARD}>
+          <SectionHead
+            title="Pipeline now"
+            sub={`${plural(live_total, 'live file')}, with average days in each stage`}
+            action={<Link href="/admin/advisor/pipeline" className={LINK}>Open pipeline</Link>}
+          />
+          <ul className="space-y-2.5">
+            {live_stages.map((stage) => {
               const count = m.pipeline_counts[stage] ?? 0
               const avg = m.avg_days_in_stage[stage] ?? 0
-              const height_pct = (count / max_pipeline) * 100
-              const is_stale_col = stage === 'stale'
-              // Visually flag the stale bucket — it's derived, not a real stage.
-              const bar_gradient = is_stale_col
-                ? 'bg-gradient-to-t from-rose-500 to-rose-300'
-                : 'bg-gradient-to-t from-emerald-500 to-emerald-300'
-              const label_color = is_stale_col ? 'text-rose-500' : 'text-slate-400'
               return (
-                <div key={stage} className="flex flex-col items-center gap-2">
-                  <div className="w-full h-16 bg-slate-50 rounded-xl flex items-end overflow-hidden">
-                    <div
-                      className={`w-full ${bar_gradient} transition-all`}
-                      style={{ height: `${Math.max(height_pct, count > 0 ? 6 : 0)}%` }}
+                <li key={stage} className="grid grid-cols-[7.5rem_1fr_2.5rem_3.5rem] items-center gap-3 text-sm">
+                  <span className="text-slate-600">{STAGE_LABEL[stage]}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <span
+                      className="block h-full rounded-full bg-cb-navy"
+                      style={{ width: `${count > 0 ? Math.max((count / max_live) * 100, 3) : 0}%` }}
                     />
-                  </div>
-                  <p className={`text-[9px] font-black uppercase tracking-widest ${label_color} text-center leading-tight`}>
-                    {STAGE_LABEL[stage]}
-                  </p>
-                  <p className="text-base font-black text-slate-900">{count}</p>
-                  <p className="text-[10px] font-bold text-slate-400">
-                    <Clock className="inline h-2.5 w-2.5 mr-0.5" />
-                    {avg > 0 ? `${avg.toFixed(0)}d` : '—'}
-                  </p>
-                </div>
+                  </span>
+                  <span className="text-right font-medium tabular-nums text-cb-navy">{count}</span>
+                  <span className="text-right text-xs tabular-nums text-slate-500">{avg > 0 ? `${avg.toFixed(0)}d avg` : ''}</span>
+                </li>
               )
             })}
-          </div>
+          </ul>
+          <dl className="mt-5 grid grid-cols-3 gap-4 border-t border-black/5 pt-4 text-sm">
+            {(['funded', 'declined', 'stale'] as const).map((s) => (
+              <div key={s}>
+                <dt className="text-slate-600">{s === 'stale' ? 'Stale' : STAGE_LABEL[s]}</dt>
+                <dd
+                  className={`mt-0.5 font-headline text-xl font-semibold tabular-nums ${
+                    s === 'funded' ? 'text-cb-emerald700' : s === 'stale' && (m.pipeline_counts.stale ?? 0) > 0 ? 'text-amber-700' : 'text-cb-navy'
+                  }`}
+                >
+                  {m.pipeline_counts[s] ?? 0}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-2 text-xs text-slate-500">Stale means a live file with no activity in {ACTIVITY_WINDOW_DAYS} days</p>
+        </section>
+
+        <section className={CARD}>
+          <SectionHead
+            title="Conversion"
+            sub={`Of ${plural(funnel_top, 'client')} created in range, how many reached each stage`}
+          />
+          {funnel_top === 0 ? (
+            <Empty>No clients created in this range</Empty>
+          ) : (
+            <ul className="space-y-2.5">
+              {m.funnel.map((f) => (
+                <li
+                  key={f.stage}
+                  className="grid grid-cols-[7.5rem_1fr_2.5rem_3.5rem] items-center gap-3 text-sm"
+                  title={f.pct_step !== null ? `${f.pct_step.toFixed(0)}% from the previous stage` : undefined}
+                >
+                  <span className="text-slate-600">{f.label}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <span
+                      className={`block h-full rounded-full ${f.stage === 'funded' ? 'bg-cb-mint' : 'bg-slate-400'}`}
+                      style={{ width: `${f.count > 0 ? Math.max(f.pct_of_top, 3) : 0}%` }}
+                    />
+                  </span>
+                  <span className="text-right font-medium tabular-nums text-cb-navy">{f.count}</span>
+                  <span className="text-right text-xs tabular-nums text-slate-500">{f.pct_of_top.toFixed(0)}%</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 
-      {/* Two-column: recent signups + advisor leaderboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-black text-slate-900">Recent signups</h2>
-            <Link href="/admin/prospects" className="text-xs font-bold text-emerald-600 hover:text-emerald-700">
-              View all →
-            </Link>
-          </div>
-          {m.recent_signups.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">No signups in this range.</p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className={CARD}>
+          <SectionHead title="Funded deals" action={<Link href="/admin/clients" className={LINK}>Funded book</Link>} />
+          {m.funded_deals.length === 0 ? (
+            <Empty>No deals funded in this range</Empty>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <ul className="max-h-96 divide-y divide-black/5 -mx-2 overflow-y-auto overflow-x-hidden px-2">
+              {m.funded_deals.map((d) => (
+                <li key={`${d.client_id}:${d.funded_at}`}>
+                  <Link href={`/admin/clients/${d.client_id}`} className={`flex items-center justify-between gap-3 ${ROW_LINK}`}>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-cb-navy">{d.company_name}</span>
+                      <span className="block truncate text-xs text-slate-500">{d.lender}, {fmt_date(d.funded_at)}</span>
+                    </span>
+                    <span className="shrink-0 text-sm font-medium tabular-nums text-cb-emerald700">{fmt_money(d.amount)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={CARD}>
+          <SectionHead title="Recent signups" action={<Link href="/admin/prospects" className={LINK}>All prospects</Link>} />
+          {m.recent_signups.length === 0 ? (
+            <Empty>No signups in this range</Empty>
+          ) : (
+            <ul className="divide-y divide-black/5">
               {m.recent_signups.map((c) => (
-                <Link key={c.id} href={`/admin/clients/${c.id}`} className="block py-3 hover:bg-slate-50 -mx-2 px-2 rounded-lg transition-colors">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">{c.client_name}</p>
-                      <p className="text-[11px] text-slate-500 truncate">
+                <li key={c.id}>
+                  <Link href={`/admin/clients/${c.id}`} className={`flex items-center justify-between gap-3 ${ROW_LINK}`}>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-cb-navy">{c.client_name}</span>
+                      <span className="block truncate text-xs text-slate-500">
                         {c.company_name}
-                        {c.advisor_name && c.advisor_name !== 'Unknown' && (
-                          <> · {c.advisor_name}</>
-                        )}
-                      </p>
-                    </div>
-                    <span className="text-[10px] font-bold text-slate-400 shrink-0 uppercase tracking-widest">
+                        {c.advisor_name && c.advisor_name !== 'Unknown' && <>, {c.advisor_name}</>}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-xs text-slate-500">
                       {formatDistanceToNow(new Date(c.created_at), { addSuffix: true })}
                     </span>
-                  </div>
-                </Link>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
 
-        <section className="bg-white border border-slate-200 rounded-3xl p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-black text-slate-900">Advisor leaderboard</h2>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{range.label}</span>
-          </div>
+        <section className={CARD}>
+          <SectionHead title="Advisors" sub={`Top 5 by new files and funded, ${range.label.toLowerCase()}`} />
           {m.advisor_leaderboard.length === 0 ? (
-            <p className="text-sm text-slate-400 italic">No activity in this range.</p>
+            <Empty>No advisor activity in this range</Empty>
           ) : (
-            <div className="space-y-3">
-              {m.advisor_leaderboard.map((a, idx) => (
-                <div key={a.advisor_id} className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
-                    <span className="text-xs font-black text-emerald-600">#{idx + 1}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-900 truncate">{a.advisor_name}</p>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                      {a.new_clients} new · {a.funded} funded
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-base font-black text-emerald-600">{a.new_clients}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-slate-500">
+                  <th scope="col" className="pb-2 text-left font-medium">Advisor</th>
+                  <th scope="col" className="w-14 pb-2 text-right font-medium">New</th>
+                  <th scope="col" className="w-16 pb-2 text-right font-medium">Funded</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/5">
+                {m.advisor_leaderboard.map((a, idx) => (
+                  <tr key={a.advisor_id}>
+                    <td className="py-2.5">
+                      <span className="mr-3 inline-block w-3 tabular-nums text-slate-400">{idx + 1}</span>
+                      <span className="text-cb-navy">{a.advisor_name}</span>
+                    </td>
+                    <td className="py-2.5 text-right tabular-nums text-cb-navy">{a.new_clients}</td>
+                    <td className={`py-2.5 text-right tabular-nums ${a.funded > 0 ? 'font-medium text-cb-emerald700' : 'text-slate-400'}`}>
+                      {a.funded}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </section>
       </div>
 
-      {/* Underwriting Section (tools) */}
-      <section>
-        <div className="flex items-center gap-3 mb-5">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-emerald-500">Underwriting Tools</span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {uwTools.map((tool) => (
-            <ToolCard key={tool.href} {...tool} />
-          ))}
-        </div>
-      </section>
-
-      {/* Advisor Section (tools) */}
-      <section>
-        <div className="flex items-center gap-3 mb-5">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[10px] font-black uppercase tracking-[0.25em] text-blue-500">Advisor Tools</span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {advisorTools.map((tool) => (
-            <ToolCard key={tool.href} {...tool} />
-          ))}
-        </div>
-      </section>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <ToolList title="Underwriting" tools={uwTools} />
+        <ToolList title="Advisor tools" tools={advisorTools} />
+      </div>
     </div>
   )
 }
 
-function MetricTile({
+function Stat({
   label,
   value,
-  icon: Icon,
-  tone,
-  hint,
+  note,
+  money,
   delta,
+  prior_label,
 }: {
   label: string
   value: string
-  icon: any
-  tone: 'emerald' | 'blue' | 'amber' | 'slate'
-  hint?: string
+  note?: string
+  money?: boolean
   delta?: { abs: number; pct: number | null }
+  prior_label?: string
 }) {
-  const tone_classes = {
-    emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-100' },
-    blue: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-100' },
-    amber: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-    slate: { bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' },
-  }[tone]
-
-  let delta_node: React.ReactNode = null
+  let change: React.ReactNode = null
   if (delta) {
-    const positive = delta.abs > 0
-    const negative = delta.abs < 0
-    const flat = delta.abs === 0
-    const DeltaIcon = positive ? TrendingUp : negative ? TrendingDown : Minus
-    const delta_color = positive ? 'text-emerald-600 bg-emerald-50' : negative ? 'text-rose-600 bg-rose-50' : 'text-slate-500 bg-slate-100'
-    const pct_text =
+    const tone = delta.abs > 0 ? 'text-cb-emerald700' : delta.abs < 0 ? 'text-red-700' : 'text-slate-500'
+    const text =
       delta.pct === null
-        ? '—'
-        : `${flat ? '' : delta.pct > 0 ? '+' : ''}${delta.pct.toFixed(0)}%`
-    delta_node = (
-      <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${delta_color}`}>
-        <DeltaIcon className="h-2.5 w-2.5" />
-        {pct_text}
-      </span>
-    )
+        ? `${delta.abs > 0 ? '+' : ''}${delta.abs} vs ${prior_label}`
+        : delta.abs === 0
+          ? `Same as ${prior_label}`
+          : `${delta.pct > 0 ? '+' : ''}${delta.pct.toFixed(0)}% vs ${prior_label}`
+    change = <p className={`mt-1 text-xs tabular-nums ${tone}`}>{text}</p>
   }
-
   return (
-    <div className={`bg-white border ${tone_classes.border} shadow-sm rounded-2xl p-5 transition-all hover:shadow-md`}>
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">{label}</p>
-        <div className={`w-8 h-8 rounded-lg ${tone_classes.bg} flex items-center justify-center shrink-0`}>
-          <Icon className={`h-4 w-4 ${tone_classes.text}`} />
-        </div>
-      </div>
-      <div className="flex items-baseline gap-2 mb-1.5">
-        <p className={`text-3xl font-black ${tone_classes.text} leading-none`}>{value}</p>
-        {delta_node}
-      </div>
-      {hint && (
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{hint}</p>
-      )}
+    <div className={`bg-white p-5 ${money ? 'col-span-2 lg:col-span-1' : ''}`}>
+      <p className="text-sm text-slate-600">{label}</p>
+      <p className={`mt-1 font-headline text-3xl font-semibold tabular-nums ${money ? 'text-cb-emerald700' : 'text-cb-navy'}`}>
+        {value}
+      </p>
+      {note && <p className="mt-1 text-xs text-slate-500">{note}</p>}
+      {change}
     </div>
   )
 }

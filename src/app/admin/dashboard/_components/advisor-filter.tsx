@@ -25,14 +25,15 @@ export function AdvisorFilter({ advisors }: { advisors: AdvisorOption[] }) {
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl px-2.5 py-1 flex items-center gap-2 shadow-sm">
-      <Users className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+    <div className="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-3 py-1 focus-within:ring-2 focus-within:ring-cb-mint">
+      <Users aria-hidden className="h-4 w-4 shrink-0 text-slate-500" />
       <select
+        aria-label="Advisor"
         value={current}
         onChange={(e) => apply(e.target.value)}
         disabled={is_pending}
         className={clsx(
-          'bg-transparent text-xs font-bold text-slate-700 pr-1 py-1 focus:outline-none cursor-pointer max-w-[180px]',
+          'max-w-[200px] cursor-pointer bg-transparent py-1 pr-1 text-sm font-medium text-cb-navy focus:outline-none',
           is_pending && 'opacity-50 cursor-not-allowed',
         )}
       >

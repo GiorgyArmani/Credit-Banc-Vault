@@ -73,7 +73,7 @@ export function Sidebar({
       <aside
         aria-label="Sidebar navigation"
         className={[
-          'fixed left-0 top-0 z-50 flex h-dvh md:h-screen w-72 flex-col bg-emerald-950 border-r border-white/5 shadow-2xl overflow-y-auto overflow-x-hidden',
+          'fixed left-0 top-0 z-50 flex inset-y-0 w-72 flex-col bg-emerald-950 border-r border-white/5 shadow-2xl overflow-y-auto overflow-x-hidden',
           // transition-transform, NOT transition-all: the mobile drawer still
           // slides in, but the collapse/expand width snaps. Animating the width
           // meant the expanded labels spent 300ms laid out inside an 80px box —

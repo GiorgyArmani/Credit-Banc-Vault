@@ -2,21 +2,15 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
-  LogOut,
-  X,
-  ChevronsLeft,
-  ChevronsRight,
   ShieldCheck,
   BarChart3,
   Search,
   Database,
   Users,
   LayoutGrid,
-  ChevronDown,
   Gift,
   Handshake,
   UserPlus,
@@ -24,9 +18,18 @@ import {
   MonitorPlay,
   FolderOpen,
   ListChecks,
+  ChartColumn,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import clsx from 'clsx'
+import {
+  SidebarBrand,
+  SidebarCollapseToggle,
+  SidebarLink,
+  SidebarOverlay,
+  SidebarSection,
+  SidebarSignOut,
+  sidebarAsideClass,
+} from '@/components/layout/sidebar-parts'
 
 type SidebarProps = {
   mobileOpen?: boolean
@@ -35,12 +38,29 @@ type SidebarProps = {
   onToggleCollapsed?: () => void
 }
 
+const mainNavItems: { label: string; href: string; icon: typeof Gift; exact?: boolean }[] = [
+  { label: 'Overview', href: '/admin/dashboard', icon: ShieldCheck, exact: true },
+  { label: 'Reports', href: '/admin/reports', icon: ChartColumn },
+  { label: 'Affiliates', href: '/admin/affiliates', icon: Gift },
+  // Level-2 referral partners (CPAs, bankers). A separate program from
+  // Affiliates (different table, payout and portal), so its own entry.
+  { label: 'Referral partners', href: '/admin/referral-partners', icon: Handshake },
+  // Partner webinar + resource libraries (Tier 1 + Tier 2 view them in /partner).
+  { label: 'Webinars', href: '/admin/webinars', icon: MonitorPlay },
+  { label: 'Resource library', href: '/admin/resources', icon: FolderOpen },
+  // Partner+ is PAYING external advisors ($100/mo, Stripe), a third program.
+  { label: 'Partner+', href: '/admin/partner-plus', icon: CreditCard },
+  // Staff access is invitation-only; the only way to hand out an
+  // advisor / underwriting / setter account.
+  { label: 'Team access', href: '/admin/team', icon: UserPlus },
+]
+
 const uwNavItems = [
-  { label: 'Review Queue', href: '/admin/uw/dashboard', icon: LayoutDashboard },
-  { label: 'Bank Analysis', href: '/admin/uw/bank-analysis', icon: BarChart3 },
-  { label: 'Lender Match', href: '/admin/uw/lender-match', icon: Search },
-  { label: 'Lender Database', href: '/admin/uw/lender-guidelines', icon: Database },
-  { label: 'Loan Types', href: '/admin/uw/loan-types', icon: ListChecks },
+  { label: 'Review queue', href: '/admin/uw/dashboard', icon: LayoutDashboard },
+  { label: 'Bank analysis', href: '/admin/uw/bank-analysis', icon: BarChart3 },
+  { label: 'Lender match', href: '/admin/uw/lender-match', icon: Search },
+  { label: 'Lender database', href: '/admin/uw/lender-guidelines', icon: Database },
+  { label: 'Loan types', href: '/admin/uw/loan-types', icon: ListChecks },
 ]
 
 const advisorNavItems = [
@@ -67,264 +87,66 @@ export function Sidebar({
     window.location.href = '/'
   }
 
+  const isActive = (href: string, exact?: boolean) =>
+    exact ? pathname === href : pathname === href || !!pathname?.startsWith(`${href}/`)
+  const icon = (Icon: typeof Gift) => <Icon className="h-5 w-5" strokeWidth={1.75} />
+
   return (
     <>
-      {/* Overlay (mobile) */}
-      <div
-        className={`fixed inset-0 z-40 bg-slate-900/20 backdrop-blur-sm transition-opacity md:hidden ${
-          mobileOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-        onClick={onMobileClose}
-      />
+      <SidebarOverlay open={mobileOpen} onClose={onMobileClose} />
 
-      {/* Sidebar */}
-      <aside
-        aria-label="Admin sidebar navigation"
-        className={clsx(
-          'fixed left-0 top-0 z-50 flex h-dvh md:h-screen flex-col',
-          'bg-white border-r border-slate-200 shadow-xl',
-          // transition-transform, NOT transition-all: the mobile drawer still
-          // slides in, but the collapse/expand width snaps. Animating the width
-          // meant the expanded labels spent 300ms laid out inside an 80px box —
-          // they wrapped onto several lines, pushed the content past the
-          // viewport, and flashed a scrollbar before the width caught up.
-          'transition-transform duration-300 ease-in-out overflow-y-auto overflow-x-hidden',
-          mobileOpen ? 'translate-x-0' : '-translate-x-full',
-          'md:translate-x-0',
-          collapsed ? 'md:w-20 w-72' : 'md:w-72 w-72',
-        )}
-      >
-        {/* Header / Branding */}
-        <div className="px-5 py-7 border-b border-slate-100 relative">
-          <div className={clsx('flex items-center gap-3', collapsed && 'md:justify-center')}>
-            {collapsed ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src="/cb-logo.png" alt="Credit Banc" className="w-10 h-10 max-w-none shrink-0" />
-            ) : (
-              <div className="transition-all duration-300">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/powered-by-shield.png" alt="Credit Banc — Powered by Shield Advisory Group" className="h-9 w-auto" />
-                
-              </div>
-            )}
-          </div>
+      <aside aria-label="Admin sidebar navigation" className={sidebarAsideClass(mobileOpen, collapsed, 'w-72')}>
+        <SidebarBrand collapsed={collapsed} onClose={onMobileClose} byline="Powered by Shield Advisory Group" />
 
-          <button
-            onClick={onMobileClose}
-            className="md:hidden absolute right-4 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-xl hover:bg-slate-100 transition-colors"
-            aria-label="Close sidebar"
-          >
-            <X className="h-5 w-5 text-slate-500" />
-          </button>
-        </div>
+        <nav className="flex-1 px-3 pb-4">
+          <ul className="space-y-1">
+            {mainNavItems.map(({ href, label, icon: Icon, exact }) => (
+              <li key={href}>
+                <SidebarLink href={href} label={label} icon={icon(Icon)} active={isActive(href, exact)} collapsed={collapsed} onClick={onMobileClose} />
+              </li>
+            ))}
+          </ul>
 
-        {/* Admin Home */}
-        <nav className="px-3 pt-4 space-y-1">
-          <Link href="/admin/dashboard" onClick={onMobileClose} title={collapsed ? 'Admin Home' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname === '/admin/dashboard'
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <ShieldCheck className={clsx('h-5 w-5 shrink-0', pathname === '/admin/dashboard' ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Admin Home</span>}
-            </div>
-          </Link>
+          <SidebarSection label="Underwriting" collapsed={collapsed} open={uwOpen} onToggle={() => setUwOpen(v => !v)}>
+            {uwNavItems.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <SidebarLink href={href} label={label} icon={icon(Icon)} active={isActive(href)} collapsed={collapsed} onClick={onMobileClose} />
+              </li>
+            ))}
+          </SidebarSection>
 
-          <Link href="/admin/affiliates" onClick={onMobileClose} title={collapsed ? 'Affiliates' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname?.startsWith('/admin/affiliates')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <Gift className={clsx('h-5 w-5 shrink-0', pathname?.startsWith('/admin/affiliates') ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Affiliates</span>}
-            </div>
-          </Link>
-
-          {/* Level-2 referral partners (CPAs, bankers, professionals). A separate
-              program from Affiliates above — different table, different payout,
-              its own portal — so it gets its own entry rather than a sub-item. */}
-          <Link href="/admin/referral-partners" onClick={onMobileClose} title={collapsed ? 'Referral Partners' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname?.startsWith('/admin/referral-partners')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <Handshake className={clsx('h-5 w-5 shrink-0', pathname?.startsWith('/admin/referral-partners') ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Referral Partners</span>}
-            </div>
-          </Link>
-
-          {/* Partner webinar library — recordings Tier 1 + Tier 2 watch at /partner/webinars. */}
-          <Link href="/admin/webinars" onClick={onMobileClose} title={collapsed ? 'Webinars' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname?.startsWith('/admin/webinars')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <MonitorPlay className={clsx('h-5 w-5 shrink-0', pathname?.startsWith('/admin/webinars') ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Webinars</span>}
-            </div>
-          </Link>
-
-          {/* Partner resource library — documents Tier 1 + Tier 2 open at /partner/resources. */}
-          <Link href="/admin/resources" onClick={onMobileClose} title={collapsed ? 'Resource Library' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname?.startsWith('/admin/resources')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <FolderOpen className={clsx('h-5 w-5 shrink-0', pathname?.startsWith('/admin/resources') ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Resource Library</span>}
-            </div>
-          </Link>
-
-          {/* Partner+ — PAYING external advisors ($100/mo, Stripe). A third program,
-              separate from both affiliates and referral partners. */}
-          <Link href="/admin/partner-plus" onClick={onMobileClose} title={collapsed ? 'Partner+' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname?.startsWith('/admin/partner-plus')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <CreditCard className={clsx('h-5 w-5 shrink-0', pathname?.startsWith('/admin/partner-plus') ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Partner+</span>}
-            </div>
-          </Link>
-
-          {/* Staff access. Onboarding a teammate is invitation-only — this is the
-              only way to hand out an advisor / underwriting / setter account. */}
-          <Link href="/admin/team" onClick={onMobileClose} title={collapsed ? 'Team Access' : undefined}>
-            <div className={clsx(
-              'flex items-center gap-3 px-3 py-3 rounded-xl transition-all duration-200 cursor-pointer',
-              pathname?.startsWith('/admin/team')
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-            )}>
-              <UserPlus className={clsx('h-5 w-5 shrink-0', pathname?.startsWith('/admin/team') ? 'text-emerald-500' : '')} />
-              {!collapsed && <span className="text-sm font-semibold">Team Access</span>}
-            </div>
-          </Link>
+          <SidebarSection label="Advisor" collapsed={collapsed} open={advOpen} onToggle={() => setAdvOpen(v => !v)}>
+            {advisorNavItems.map(({ href, label, icon: Icon }) => (
+              <li key={href}>
+                <SidebarLink
+                  href={href}
+                  label={label}
+                  icon={icon(Icon)}
+                  // New funding has its own row below, so it must not light up "Clients" too.
+                  active={isActive(href) && !pathname?.startsWith('/admin/clients/new')}
+                  collapsed={collapsed}
+                  onClick={onMobileClose}
+                />
+              </li>
+            ))}
+            <li>
+              <SidebarLink href="/admin/clients/new" label="New funding" icon={<span className="material-symbols-outlined !text-[20px]">add_circle</span>} active={pathname === '/admin/clients/new'} collapsed={collapsed} onClick={onMobileClose} />
+            </li>
+            <li>
+              <SidebarLink href="/admin/clients/new/speed" label="Fast funding" icon={<span className="material-symbols-outlined !text-[20px]">bolt</span>} active={pathname === '/admin/clients/new/speed'} collapsed={collapsed} onClick={onMobileClose} />
+            </li>
+          </SidebarSection>
         </nav>
 
-        {/* Underwriting Section */}
-        <div className="px-3 pt-5">
-          {!collapsed ? (
-            <button
-              onClick={() => setUwOpen(v => !v)}
-              className="w-full flex items-center justify-between px-3 py-1.5 mb-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              <span className="text-[10px] font-black uppercase tracking-widest">Underwriting</span>
-              <ChevronDown className={clsx('h-3.5 w-3.5 transition-transform duration-200', uwOpen ? 'rotate-0' : '-rotate-90')} />
-            </button>
-          ) : (
-            <div className="h-px bg-slate-100 mx-1 my-3" />
-          )}
-          <div className={clsx('space-y-1', !collapsed && !uwOpen && 'hidden')}>
-            {uwNavItems.map(({ href, label, icon: Icon }) => {
-              const active = pathname?.startsWith(href)
-              return (
-                <Link href={href} key={href} onClick={onMobileClose} title={collapsed ? label : undefined}>
-                  <div className={clsx(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer',
-                    active
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                  )}>
-                    <Icon className={clsx('h-4 w-4 shrink-0', active ? 'text-emerald-400' : '')} />
-                    {!collapsed && <span className="text-sm font-medium">{label}</span>}
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Advisor Section */}
-        <div className="px-3 pt-4">
-          {!collapsed ? (
-            <button
-              onClick={() => setAdvOpen(v => !v)}
-              className="w-full flex items-center justify-between px-3 py-1.5 mb-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              <span className="text-[10px] font-black uppercase tracking-widest">Advisor</span>
-              <ChevronDown className={clsx('h-3.5 w-3.5 transition-transform duration-200', advOpen ? 'rotate-0' : '-rotate-90')} />
-            </button>
-          ) : (
-            <div className="h-px bg-slate-100 mx-1 my-3" />
-          )}
-          <div className={clsx('space-y-1', !collapsed && !advOpen && 'hidden')}>
-            {advisorNavItems.map(({ href, label, icon: Icon }) => {
-              const active = pathname === href
-              return (
-                <Link href={href} key={href} onClick={onMobileClose} title={collapsed ? label : undefined}>
-                  <div className={clsx(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer',
-                    active
-                      ? 'bg-slate-900 text-white shadow-sm'
-                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                  )}>
-                    <Icon className={clsx('h-4 w-4 shrink-0', active ? 'text-emerald-400' : '')} />
-                    {!collapsed && <span className="text-sm font-medium">{label}</span>}
-                  </div>
-                </Link>
-              )
-            })}
-            {/* New Funding shortcut */}
-            <Link href="/admin/clients/new" onClick={onMobileClose} title={collapsed ? 'New Funding' : undefined}>
-              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 cursor-pointer">
-                <span className="material-symbols-outlined text-[18px] text-emerald-500 shrink-0">add_circle</span>
-                {!collapsed && <span className="text-sm font-medium">New Funding</span>}
-              </div>
-            </Link>
-            {/* Fast Funding (Speed Form) shortcut */}
-            <Link href="/admin/clients/new/speed" onClick={onMobileClose} title={collapsed ? 'Fast Funding' : undefined}>
-              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 cursor-pointer">
-                <span className="material-symbols-outlined text-[18px] text-emerald-500 shrink-0">bolt</span>
-                {!collapsed && <span className="text-sm font-medium">Fast Funding</span>}
-              </div>
-            </Link>
-          </div>
-        </div>
-
-        {/* Spacer */}
-        <div className="flex-1" />
-
-        {/* Footer */}
-        <div className="px-3 pb-6 pt-4 border-t border-slate-100">
-          <button
-            onClick={handleSignOut}
-            className={clsx(
-              'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 transition-all duration-200 group',
-              collapsed && 'md:justify-center'
-            )}
-          >
-            <LogOut className="h-4 w-4 transition-transform group-hover:-translate-x-1 shrink-0" />
-            {!collapsed && <span className="text-sm font-medium">Sign Out</span>}
-          </button>
-        </div>
+        <SidebarSignOut collapsed={collapsed} onSignOut={handleSignOut} />
       </aside>
 
-      {/* Toggle Button (Desktop Only) */}
-      <button
-        onClick={() => {
-          onToggleCollapsed?.()
-          localStorage.setItem('sidebar_collapsed_admin', !collapsed ? '1' : '0')
-        }}
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        className="hidden md:flex fixed z-50 h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500 text-white shadow-xl shadow-emerald-500/20 hover:bg-emerald-600 transition-[transform,background-color] duration-150 ease-out active:scale-90"
-        style={{ bottom: 100, left: collapsed ? 60 : 268 }}
-        title={collapsed ? 'Expand' : 'Collapse'}
-      >
-        {collapsed ? <ChevronsRight className="h-5 w-5" /> : <ChevronsLeft className="h-5 w-5" />}
-      </button>
+      <SidebarCollapseToggle
+        collapsed={collapsed}
+        expandedWidth={288}
+        storageKey="sidebar_collapsed_admin"
+        onToggle={onToggleCollapsed}
+      />
     </>
   )
 }

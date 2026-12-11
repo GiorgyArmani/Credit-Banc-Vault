@@ -75,7 +75,7 @@ export function UnderwritingShell({ children }: { children: React.ReactNode }) {
             {/* Dynamic margin for sidebar */}
             <div className={clsx('flex min-h-screen flex-col', collapsed ? 'md:ml-20' : 'md:ml-72')}>
                 {/* Topbar (Mobile) */}
-                <header className="sticky top-0 z-30 bg-white border-b md:hidden">
+                <header className="sticky top-0 z-30 border-b border-black/5 bg-white md:hidden">
                     <div className="h-14 px-3 flex items-center justify-between">
                         <button
                             onClick={() => setMobileOpen(true)}
@@ -94,7 +94,7 @@ export function UnderwritingShell({ children }: { children: React.ReactNode }) {
                 </header>
 
                 {/* Topbar (Desktop) */}
-                <header className="hidden md:flex sticky top-0 z-30 w-full px-8 py-3 h-16 bg-cb-cream border-b border-black/5 shadow-sm items-center justify-between transition-all">
+                <header className="sticky top-0 z-30 hidden h-16 w-full items-center justify-between border-b border-black/5 bg-white px-8 py-3 md:flex">
                     <div className="flex items-center gap-8 flex-1">
                         <GlobalSearch />
                     </div>

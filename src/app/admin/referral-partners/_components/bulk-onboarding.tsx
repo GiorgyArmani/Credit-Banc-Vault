@@ -130,35 +130,36 @@ export function BulkOnboarding({
   }
 
   return (
-    <div className="mb-4 rounded-2xl border border-slate-200 bg-white overflow-hidden">
+    <div className="mb-6 overflow-hidden rounded-2xl border border-black/5 bg-white">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-slate-50 transition-colors"
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-cb-cream/60 sm:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2"
       >
         <span className="flex items-center gap-2.5">
-          <Users className="h-4 w-4 text-slate-400" />
-          <span className="text-sm font-bold text-slate-800">Bulk invite</span>
-          <span className="text-[11px] text-slate-400">
+          <Users className="h-4 w-4 text-slate-500" />
+          <span className="text-base font-semibold text-cb-navy">Bulk invite</span>
+          <span className="hidden text-sm text-slate-500 sm:inline">
             Pick a tier, paste the list, send
           </span>
         </span>
         <ChevronDown
           className={
             open
-              ? "h-4 w-4 text-slate-400 rotate-180 transition-transform"
-              : "h-4 w-4 text-slate-300 transition-transform"
+              ? "h-4 w-4 rotate-180 text-slate-500 transition-transform"
+              : "h-4 w-4 text-slate-500 transition-transform"
           }
         />
       </button>
 
       {open && (
-        <div className="border-t border-slate-100 px-4 py-4 space-y-5">
+        <div className="space-y-6 border-t border-black/5 px-5 py-5 sm:px-6">
           {/* 1 — tier */}
           <div>
-            <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+            <p className="mb-2 text-sm font-medium text-cb-navy">
               1 · Select the tier
             </p>
-            <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <div className="inline-flex rounded-lg border border-black/10 bg-white p-0.5">
               <TierButton
                 active={tier === "referral"}
                 onClick={() => {
@@ -180,13 +181,13 @@ export function BulkOnboarding({
                 sub="Submits deals"
               />
             </div>
-            <p className="mt-2 text-xs text-slate-500 leading-relaxed">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">
               {withDealDesk ? (
                 <>
                   Tier 2 partners are invited to the vault to submit their own
                   deals. They get the Tier 2 email and sign a W-9 and add a
                   voided check before they can submit. Anyone already on Tier 2
-                  is skipped — a partner already invited as Tier 1 is{" "}
+                  is skipped. A partner already invited as Tier 1 is{" "}
                   <b>included</b>, which is how you promote them.
                 </>
               ) : (
@@ -194,7 +195,7 @@ export function BulkOnboarding({
                   Tier 1 partners are invited to the vault to send referrals.
                   They get the activation email and a dashboard for the clients
                   they refer. No paperwork. Anyone already on the portal is
-                  skipped — use <b>Re-send link</b> on their row instead.
+                  skipped. Use <b>Re-send link</b> on their row instead.
                 </>
               )}
             </p>
@@ -202,7 +203,7 @@ export function BulkOnboarding({
 
           {/* 2 — the list */}
           <div>
-            <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+            <p className="mb-2 text-sm font-medium text-cb-navy">
               2 · Paste the list
             </p>
             <textarea
@@ -216,16 +217,17 @@ export function BulkOnboarding({
               placeholder={
                 "One partner per line. A name on its own is enough if they're already in the system:\n\nAaron Sedlacek\nCesar Silva\n\nOr paste a spreadsheet selection to fill in their details at the same time:\n\nAaron_Sedlacek, aaron@firm.com\nAlbert Anderson, albert@bank.com, (555) 111-2222, Anderson Capital"
               }
-              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              aria-label="Partner list"
+              className="w-full rounded-lg border border-black/10 bg-white px-3 py-2.5 font-mono text-xs text-cb-navy placeholder:text-slate-400 focus:border-cb-emerald600 focus:outline-none focus:ring-2 focus:ring-cb-mint/30"
             />
-            <p className="mt-1 text-[11px] text-slate-400">
-              Matches on the link name or the partner name. Nothing is created —
+            <p className="mt-1.5 text-xs text-slate-500">
+              Matches on the link name or the partner name. Nothing is created, and
               unmatched lines are handed back to you.
             </p>
             <button
               onClick={runCheck}
               disabled={isPending || !paste.trim()}
-              className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-lg disabled:opacity-50"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-cb-navy px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-cb-navy/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2"
             >
               {isPending && !progress ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -238,13 +240,13 @@ export function BulkOnboarding({
 
           {/* 3 — send */}
           {prepared && (
-            <div className="border-t border-slate-100 pt-4">
-              <p className="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+            <div className="border-t border-black/5 pt-5">
+              <p className="mb-2 text-sm font-medium text-cb-navy">
                 3 · Send
               </p>
 
               <div className="space-y-2 text-xs mb-3">
-                <p className="font-bold text-slate-700">
+                <p className="text-sm font-medium tabular-nums text-cb-navy">
                   {ready.length} will be invited
                   {prepared.skipped.length > 0 &&
                     ` · ${prepared.skipped.length} skipped`}
@@ -254,7 +256,7 @@ export function BulkOnboarding({
                 </p>
 
                 {ready.length > 0 && (
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 max-h-32 overflow-auto text-[11px] text-slate-600">
+                  <div className="max-h-32 overflow-auto rounded-lg border border-black/5 bg-cb-cream p-2.5 text-xs text-slate-600">
                     {ready.map((r) => r.name).join(", ")}
                   </div>
                 )}
@@ -262,7 +264,7 @@ export function BulkOnboarding({
                 {prepared.overwritten.length > 0 && (
                   <Callout tone="amber" title="Replaced an existing email">
                     {prepared.overwritten.map((o, i) => (
-                      <div key={i} className="font-mono text-[11px]">
+                      <div key={i} className="font-mono text-xs">
                         {o.name}: {o.from} → {o.to}
                       </div>
                     ))}
@@ -275,7 +277,7 @@ export function BulkOnboarding({
                     title={`${prepared.skipped.length} skipped`}
                   >
                     {prepared.skipped.map((s, i) => (
-                      <div key={i} className="text-[11px]">
+                      <div key={i} className="text-xs">
                         <b>{s.name}</b> — {s.reason}
                       </div>
                     ))}
@@ -287,10 +289,10 @@ export function BulkOnboarding({
                     tone="amber"
                     title={`${prepared.unmatched.length} line(s) matched no partner`}
                   >
-                    <p className="mb-1 text-[11px] not-italic">
+                    <p className="mb-1 text-xs not-italic">
                       Add them as partners first, or fix the name, then re-check:
                     </p>
-                    <pre className="whitespace-pre-wrap font-mono text-[11px]">
+                    <pre className="whitespace-pre-wrap font-mono text-xs">
                       {prepared.unmatched.join("\n")}
                     </pre>
                   </Callout>
@@ -301,7 +303,7 @@ export function BulkOnboarding({
                     tone="red"
                     title={`${prepared.invalid.length} line(s) couldn't be read`}
                   >
-                    <pre className="whitespace-pre-wrap font-mono text-[11px]">
+                    <pre className="whitespace-pre-wrap font-mono text-xs">
                       {prepared.invalid.join("\n")}
                     </pre>
                   </Callout>
@@ -309,7 +311,7 @@ export function BulkOnboarding({
               </div>
 
               {ready.length === 0 ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-sm text-slate-500">
                   Nobody in that list is eligible for this tier.
                 </p>
               ) : (
@@ -317,11 +319,7 @@ export function BulkOnboarding({
                   <button
                     onClick={runInvites}
                     disabled={isPending}
-                    className={
-                      withDealDesk
-                        ? "inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold rounded-lg disabled:opacity-50"
-                        : "inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg disabled:opacity-50"
-                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-cb-navy px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-cb-navy/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2"
                   >
                     {progress ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -333,7 +331,7 @@ export function BulkOnboarding({
                       : `Send ${ready.length} invite${ready.length === 1 ? "" : "s"}`}
                   </button>
                   {progress && (
-                    <p className="mt-2 text-[11px] font-semibold text-slate-500">
+                    <p role="status" className="mt-2 text-xs tabular-nums text-slate-600">
                       Sending… {progress.done} of {progress.total}. Leave this
                       tab open.
                     </p>
@@ -345,7 +343,7 @@ export function BulkOnboarding({
 
           {inviteLog && (
             <div className="space-y-2 text-xs">
-              <p className="font-bold text-emerald-600 flex items-center gap-1.5">
+              <p role="status" className="flex items-center gap-1.5 text-sm font-medium text-cb-emerald700">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 {inviteLog.sent.length} invite
                 {inviteLog.sent.length === 1 ? "" : "s"} sent
@@ -356,7 +354,7 @@ export function BulkOnboarding({
                   title={`${inviteLog.failed.length} didn't go out`}
                 >
                   {inviteLog.failed.map((f, i) => (
-                    <div key={i} className="text-[11px]">
+                    <div key={i} className="text-xs">
                       <b>{f.name}</b> — {f.error}
                     </div>
                   ))}
@@ -365,7 +363,7 @@ export function BulkOnboarding({
             </div>
           )}
 
-          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         </div>
       )}
     </div>
@@ -388,21 +386,15 @@ function TierButton({
   return (
     <button
       onClick={onClick}
-      className={
-        active
-          ? "flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white shadow-sm text-slate-900 text-xs font-bold"
-          : "flex items-center gap-2 px-3.5 py-2 rounded-lg text-slate-500 hover:text-slate-700 text-xs font-bold"
-      }
+      type="button"
+      aria-pressed={active}
+      className={`flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2 ${
+        active ? "bg-cb-navy text-white" : "text-slate-600 hover:text-cb-navy"
+      }`}
     >
-      <span className={active ? "text-emerald-600" : "text-slate-400"}>{icon}</span>
+      <span aria-hidden>{icon}</span>
       {label}
-      <span
-        className={
-          active
-            ? "text-[10px] font-black uppercase tracking-wider text-emerald-600"
-            : "text-[10px] font-black uppercase tracking-wider text-slate-300"
-        }
-      >
+      <span className="font-normal opacity-70">
         {sub}
       </span>
     </button>
@@ -424,7 +416,7 @@ function Callout({
       : "border-red-200 bg-red-50 text-red-700";
   return (
     <div className={`rounded-lg border p-2.5 ${cls}`}>
-      <p className="font-bold flex items-center gap-1.5 mb-1">
+      <p className="mb-1 flex items-center gap-1.5 font-medium">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
         {title}
       </p>

@@ -11,7 +11,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { UserPlus } from "lucide-react";
 import { inviteState, type InvitableRole } from "@/lib/auth/staff-invite-shared";
 import {
   TeamInvitationsManager,
@@ -263,18 +262,11 @@ export default async function AdminTeamPage() {
 
   return (
     <div className="p-6 md:p-10">
-      <div className="flex items-center gap-3 mb-2">
-        <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
-          <UserPlus className="h-5 w-5 text-emerald-700" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">Team Access</h1>
-          <p className="text-sm text-slate-500">
-            Invite advisors, underwriters and setters by email. Each invitation is
-            single-use, expires in 7 days and can be cancelled before it&apos;s used.
-          </p>
-        </div>
-      </div>
+      <h1 className="text-2xl font-semibold text-cb-navy">Team access</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        Invite advisors, underwriters and setters by email. Each invitation is single-use,
+        expires in 7 days and can be cancelled before it&apos;s used
+      </p>
 
       <div className="mt-6">
         <TeamInvitationsManager

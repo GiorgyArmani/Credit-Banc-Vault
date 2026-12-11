@@ -5,9 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, UploadCloud } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { createClient } from "@/lib/supabase/client";
 import {
   WEBINARS_BUCKET,
@@ -20,6 +17,19 @@ import { createWebinar } from "../actions";
 import { useDirectUpload } from "./use-direct-upload";
 import { captureThumbnail } from "./capture-thumbnail";
 import { prepareThumbnail } from "./prepare-thumbnail";
+
+// Same control recipes as /admin/referral-partners: navy ink, hairlines, mint focus.
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2";
+const CARD = "rounded-2xl border border-black/5 bg-white p-5 sm:p-6";
+const INPUT =
+  "w-full rounded-lg border border-black/10 bg-white px-3 py-2 text-sm text-cb-navy placeholder:text-slate-400 focus:border-cb-emerald600 focus:outline-none focus:ring-2 focus:ring-cb-mint/30 disabled:bg-slate-50";
+const LABEL = "mb-1.5 block text-sm font-medium text-slate-700";
+const BTN = `inline-flex shrink-0 items-center whitespace-nowrap justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${FOCUS}`;
+const BTN_PRIMARY = `${BTN} bg-cb-navy text-white hover:bg-cb-navy/90`;
+const BTN_GHOST = `${BTN} text-slate-600 hover:bg-black/5 hover:text-cb-navy`;
+// Native picker styled as a secondary button so the submit stays the one navy action.
+const FILE_INPUT = `block w-full rounded-lg text-sm text-slate-600 file:mr-3 file:rounded-lg file:border file:border-solid file:border-black/10 file:bg-white file:px-3.5 file:py-2 file:text-sm file:font-medium file:text-cb-navy hover:file:bg-slate-50 disabled:opacity-50 ${FOCUS}`;
 
 export function WebinarUploadForm() {
   const router = useRouter();
@@ -158,100 +168,140 @@ export function WebinarUploadForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
-      <h2 className="font-headline text-lg font-extrabold">Upload a recording</h2>
+    <form onSubmit={onSubmit} className={`${CARD} space-y-5`}>
+      <h2 className="text-base font-semibold text-cb-navy">Upload a recording</h2>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Video (MP4, up to 2 GB)</label>
+      <div>
+        <label htmlFor="webinar-file" className={LABEL}>
+          Video
+        </label>
         <input
+          id="webinar-file"
           ref={fileInput}
           type="file"
           accept="video/mp4,.mp4"
           disabled={busy}
           onChange={(e) => onPick(e.target.files?.[0] ?? null)}
-          className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-cb-navy file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+          className={FILE_INPUT}
         />
-        {file && !fileError && <p className="text-xs text-cb-gray">{file.name} · {formatBytes(file.size)}</p>}
-        {fileError && <p className="text-xs font-semibold text-red-600">{fileError}</p>}
+        <p className="mt-1.5 text-xs text-slate-500">MP4, up to 2 GB</p>
+        {file && !fileError && (
+          <p className="mt-1 text-xs tabular-nums text-slate-600">
+            {file.name} · {formatBytes(file.size)}
+          </p>
+        )}
+        {fileError && <p className="mt-1 text-sm text-red-700">{fileError}</p>}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Title</label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} disabled={busy} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="sm:col-span-2">
+          <label htmlFor="webinar-title" className={LABEL}>
+            Title
+          </label>
+          <input
+            id="webinar-title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={200}
+            disabled={busy}
+            className={INPUT}
+          />
         </div>
-        <div className="space-y-1.5">
-          <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Session date</label>
-          <Input type="date" value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} disabled={busy} />
+        <div>
+          <label htmlFor="webinar-session-date" className={LABEL}>
+            Session date
+          </label>
+          <input
+            id="webinar-session-date"
+            type="date"
+            value={sessionDate}
+            onChange={(e) => setSessionDate(e.target.value)}
+            disabled={busy}
+            className={`${INPUT} tabular-nums`}
+          />
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">
-          Thumbnail image (optional — JPG, PNG or WebP)
+      <div>
+        <label htmlFor="webinar-thumbnail" className={LABEL}>
+          Thumbnail image (optional)
         </label>
         <div className="flex items-start gap-3">
-          <div className="h-20 w-36 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+          <div className="h-20 w-36 shrink-0 overflow-hidden rounded-lg border border-black/5 bg-slate-50">
             {thumbPreview ? (
               // eslint-disable-next-line @next/next/no-img-element -- local blob preview
               <img src={thumbPreview} alt="Thumbnail preview" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full items-center justify-center px-2 text-center text-[10px] text-cb-gray">
+              <div className="flex h-full items-center justify-center px-2 text-center text-xs text-slate-500">
                 {thumbBusy ? "Preparing…" : "A frame from the video"}
               </div>
             )}
           </div>
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <input
+              id="webinar-thumbnail"
               ref={thumbInput}
               type="file"
               accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
               disabled={busy}
               onChange={(e) => void onPickThumb(e.target.files?.[0] ?? null)}
-              className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-slate-200 file:px-3 file:py-2 file:text-sm file:font-semibold"
+              className={FILE_INPUT}
             />
+            <p className="text-xs text-slate-500">JPG, PNG or WebP</p>
             {(thumbBlob || thumbError) && (
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={clearThumb}>
+              <button type="button" className={BTN_GHOST} disabled={busy} onClick={clearThumb}>
                 Use a frame from the video instead
-              </Button>
+              </button>
             )}
-            {thumbError && <p className="text-xs font-semibold text-red-600">{thumbError}</p>}
+            {thumbError && <p className="text-sm text-red-700">{thumbError}</p>}
           </div>
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Description (optional)</label>
+      <div>
+        <label htmlFor="webinar-description" className={LABEL}>
+          Description (optional)
+        </label>
         <textarea
+          id="webinar-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           disabled={busy}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          className={INPUT}
         />
       </div>
 
       {state.status !== "idle" && state.status !== "done" && (
-        <div className="space-y-2 rounded-xl bg-slate-50 p-3">
-          <Progress value={pct} />
-          <p className="text-xs text-cb-gray">
+        <div className="space-y-2 rounded-lg border border-black/5 bg-slate-50 p-3">
+          <div
+            role="progressbar"
+            aria-label="Upload progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pct}
+            className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+          >
+            <div className="h-full bg-cb-navy" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="text-xs tabular-nums text-slate-600">
             {pct}% · {formatBytes(state.bytesSent)} of {formatBytes(state.bytesTotal)}
           </p>
-          {state.error && <p className="text-xs font-semibold text-red-600">{state.error}</p>}
+          {state.error && <p className="text-sm text-red-700">{state.error}</p>}
           <div className="flex gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={cancel}>
+            <button type="button" className={BTN_GHOST} onClick={cancel}>
               {state.status === "error" ? "Dismiss" : "Cancel"}
-            </Button>
+            </button>
           </div>
         </div>
       )}
 
-      {formError && <p className="text-sm font-semibold text-red-600">{formError}</p>}
+      {formError && <p className="text-sm text-red-700">{formError}</p>}
 
-      <Button type="submit" disabled={busy || !file || !!fileError}>
+      <button type="submit" className={BTN_PRIMARY} disabled={busy || !file || !!fileError}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
         {saving ? "Saving…" : "Upload & publish"}
-      </Button>
+      </button>
     </form>
   );
 }

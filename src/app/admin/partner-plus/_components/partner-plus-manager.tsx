@@ -37,10 +37,18 @@ function date(iso: string | null) {
   return iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—";
 }
 
-const STATUS_TONE: Record<string, string> = {
-  active: "bg-emerald-50 text-emerald-700",
-  trialing: "bg-emerald-50 text-emerald-700",
-  past_due: "bg-amber-50 text-amber-700",
+// Ledger look, same recipes as /admin/referral-partners and /admin/reports.
+const FOCUS =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint focus-visible:ring-offset-2";
+const CARD = "rounded-2xl border border-black/5 bg-white";
+const TH = "px-4 pb-2 pt-4 text-left text-xs font-medium text-slate-500";
+const TD = "px-4 py-3";
+
+/** Status dot: mint = paying, amber = needs attention, slate = nothing live. */
+const STATUS_DOT: Record<string, string> = {
+  active: "bg-cb-mint",
+  trialing: "bg-cb-mint",
+  past_due: "bg-amber-400",
 };
 
 export function PartnerPlusManager({ rows }: { rows: PartnerPlusRow[] }) {
@@ -65,49 +73,50 @@ export function PartnerPlusManager({ rows }: { rows: PartnerPlusRow[] }) {
 
   if (!rows.length) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-        No Partner+ subscribers yet. Signups start at <span className="font-semibold">/partner-plus</span>.
+      <div className={`${CARD} p-10 text-center text-sm text-slate-500`}>
+        No Partner+ subscribers yet. Signups start at <span className="font-medium text-cb-navy">/partner-plus</span>
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+    <div className={`${CARD} overflow-x-auto`}>
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-100 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+        <thead className="border-b border-black/5">
           <tr>
-            <th className="px-4 py-3">Rep</th>
-            <th className="px-4 py-3">Subscription</th>
-            <th className="px-4 py-3">Paperwork</th>
-            <th className="px-4 py-3">Desk</th>
-            <th className="px-4 py-3 text-right">Actions</th>
+            <th className={TH}>Rep</th>
+            <th className={TH}>Subscription</th>
+            <th className={TH}>Paperwork</th>
+            <th className={TH}>Desk</th>
+            <th className={`${TH} text-right`}>Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-black/5 text-cb-navy">
           {rows.map((r) => (
             <tr key={r.id} className="align-top">
-              <td className="px-4 py-3">
-                <p className="font-semibold text-slate-900">
+              <td className={TD}>
+                <p className="font-medium text-cb-navy">
                   {r.first_name} {r.last_name}
                 </p>
-                <p className="text-slate-500">{r.email}</p>
-                {r.company_name && <p className="text-xs text-slate-400">{r.company_name}</p>}
+                <p className="text-slate-600">{r.email}</p>
+                {r.company_name && <p className="text-xs text-slate-500">{r.company_name}</p>}
                 {r.provisioning_error && (
-                  <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-red-50 px-2 py-1.5 text-xs font-semibold text-red-700">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-red-50 px-2 py-1.5 text-xs font-medium text-red-700">
+                    <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />
                     Paid but not provisioned: {r.provisioning_error}
                   </p>
                 )}
               </td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-block rounded-full px-2 py-0.5 text-xs font-bold ${
-                    STATUS_TONE[r.subscription_status ?? ""] ?? "bg-slate-100 text-slate-600"
-                  }`}
-                >
-                  {r.subscription_status ?? "none"}
+              <td className={TD}>
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[r.subscription_status ?? ""] ?? "bg-slate-300"}`}
+                  />
+                  {/* flex items are blockified, so ::first-letter applies */}
+                  <span className="first-letter:uppercase">{(r.subscription_status ?? "none").replace(/_/g, " ")}</span>
                 </span>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs tabular-nums text-slate-500">
                   {r.cancel_at_period_end ? "Cancels" : "Renews"} {date(r.current_period_end)}
                 </p>
                 {r.stripe_url && (
@@ -115,18 +124,18 @@ export function PartnerPlusManager({ rows }: { rows: PartnerPlusRow[] }) {
                     href={r.stripe_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline"
+                    className={`mt-1 inline-flex items-center gap-1 rounded text-xs font-medium text-cb-navy underline decoration-black/20 underline-offset-4 transition-colors hover:decoration-cb-navy ${FOCUS}`}
                   >
-                    Stripe <ExternalLink className="h-3 w-3" />
+                    Stripe <ExternalLink aria-hidden className="h-4 w-4 text-slate-500" />
                   </a>
                 )}
               </td>
-              <td className="px-4 py-3 text-xs text-slate-600">
+              <td className={`${TD} text-xs text-slate-600`}>
                 <button
                   type="button"
                   disabled={!r.w9_signed_at || busy === `w9-${r.id}`}
                   onClick={() => run(`w9-${r.id}`, () => getPartnerPlusDocUrl(r.id, "w9"))}
-                  className="block font-semibold text-slate-700 hover:underline disabled:font-normal disabled:text-slate-400 disabled:no-underline"
+                  className={`block rounded font-medium text-cb-navy hover:underline disabled:font-normal disabled:text-slate-500 disabled:no-underline ${FOCUS}`}
                 >
                   W-9: {r.w9_signed_at ? `signed ${date(r.w9_signed_at)}` : "not signed"}
                 </button>
@@ -134,24 +143,24 @@ export function PartnerPlusManager({ rows }: { rows: PartnerPlusRow[] }) {
                   type="button"
                   disabled={!r.voided_check_uploaded_at || busy === `vc-${r.id}`}
                   onClick={() => run(`vc-${r.id}`, () => getPartnerPlusDocUrl(r.id, "voided_check"))}
-                  className="mt-1 block font-semibold text-slate-700 hover:underline disabled:font-normal disabled:text-slate-400 disabled:no-underline"
+                  className={`mt-1 block rounded font-medium text-cb-navy hover:underline disabled:font-normal disabled:text-slate-500 disabled:no-underline ${FOCUS}`}
                 >
                   Voided check: {r.voided_check_uploaded_at ? "on file" : "missing"}
                 </button>
                 <p className="mt-1">{r.onboarding_completed_at ? "Onboarding complete" : "Onboarding pending"}</p>
               </td>
-              <td className="px-4 py-3">
-                <span
-                  className={`inline-block rounded-full px-2 py-0.5 text-xs font-bold ${
-                    r.has_access ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"
-                  }`}
-                >
+              <td className={TD}>
+                <span className="inline-flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={`h-2 w-2 shrink-0 rounded-full ${r.has_access ? "bg-cb-mint" : "bg-amber-400"}`}
+                  />
                   {r.has_access ? "Open" : "Locked"}
                 </span>
-                {r.billing_exempt && <p className="mt-1 text-xs font-semibold text-violet-700">Comped</p>}
-                {!r.active && <p className="mt-1 text-xs font-semibold text-red-700">Deactivated</p>}
+                {r.billing_exempt && <p className="mt-1 text-xs text-slate-600">Comped</p>}
+                {!r.active && <p className="mt-1 text-xs font-medium text-red-700">Deactivated</p>}
               </td>
-              <td className="space-y-1.5 px-4 py-3 text-right">
+              <td className={`${TD} space-y-1.5 text-right`}>
                 <ActionButton
                   busy={busy === `active-${r.id}`}
                   onClick={() =>
@@ -202,13 +211,13 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className={`inline-flex w-36 items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+      className={`inline-flex w-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border bg-white px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${FOCUS} ${
         danger
           ? "border-red-200 text-red-700 hover:bg-red-50"
-          : "border-slate-200 text-slate-700 hover:bg-slate-50"
+          : "border-black/10 text-cb-navy hover:bg-slate-50"
       }`}
     >
-      {busy && <Loader2 className="h-3 w-3 animate-spin" />}
+      {busy && <Loader2 aria-hidden className="h-4 w-4 animate-spin text-slate-500" />}
       {children}
     </button>
   );

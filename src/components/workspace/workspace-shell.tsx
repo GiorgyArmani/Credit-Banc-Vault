@@ -103,14 +103,14 @@ export function WorkspaceShell({
       [`${basePath}/pipeline`]: 'Pipeline',
       [`${basePath}/prospects`]: 'Prospects',
       [`${basePath}/clients`]: 'Clients',
-      [homeHref]: `${roleLabel} Dashboard`,
+      [homeHref]: 'Dashboard',
     }
     // Longest prefix wins, so /clients/new doesn't resolve to the bare basePath.
     const key = Object.keys(map)
       .sort((a, b) => b.length - a.length)
       .find(k => pathname?.startsWith(k))
     return key ? map[key] : 'Dashboard'
-  }, [pathname, basePath, homeHref, roleLabel])
+  }, [pathname, basePath, homeHref])
 
   if (isEmbed) return <>{children}</>
 
@@ -126,18 +126,18 @@ export function WorkspaceShell({
         extraNavItems={extraNavItems}
       />
 
-      <div className={clsx('flex min-h-screen flex-col', collapsed ? 'md:ml-16' : 'md:ml-64')}>
+      <div className={clsx('flex min-h-screen flex-col', collapsed ? 'md:ml-20' : 'md:ml-64')}>
         {/* Topbar (Mobile) */}
-        <header className="sticky top-0 z-30 bg-white border-b md:hidden">
+        <header className="sticky top-0 z-30 border-b border-black/5 bg-white md:hidden">
           <div className="h-14 px-3 flex items-center justify-between">
             <button
               onClick={() => setMobileOpen(true)}
               aria-label="Open sidebar"
-              className="inline-flex h-10 w-10 items-center justify-center rounded hover:bg-gray-100"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cb-mint"
             >
-              <Menu className="h-6 w-6" />
+              <Menu className="h-6 w-6 text-slate-600" />
             </button>
-            <div className="text-sm font-medium text-gray-700">{currentTitle}</div>
+            <div className="text-sm font-semibold text-cb-navy">{currentTitle}</div>
             <NotificationBell clientBasePath={`${basePath}/clients`} />
           </div>
           {/* Search row — desktop keeps it in the topbar; mobile gets its own row. */}
@@ -147,16 +147,14 @@ export function WorkspaceShell({
         </header>
 
         {/* Topbar (Desktop) */}
-        <header className="hidden md:flex sticky top-0 z-30 w-full px-8 py-3 h-16 bg-cb-cream dark:bg-slate-900 shadow-sm dark:shadow-none docked full-width no-border tonal-shift items-center justify-between">
+        <header className="sticky top-0 z-30 hidden h-16 w-full items-center justify-between border-b border-black/5 bg-white px-8 py-3 md:flex">
           <div className="flex items-center gap-8 flex-1">
             <GlobalSearch />
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-              <NotificationBell clientBasePath={`${basePath}/clients`} />
-            </div>
+            <NotificationBell clientBasePath={`${basePath}/clients`} />
 
-            <div className="h-8 w-px bg-slate-200 mx-2"></div>
+            <div className="h-8 w-px bg-black/10"></div>
             {/* Clicking this opens the photo picker. It's the only place an
                 advisor or partner can set the picture their clients see on the
                 "Your Advisor" card — which is why the website tour has a step
