@@ -100,7 +100,7 @@ import { ClientNotesCard, type FileNote } from "@/app/advisor/dashboard/clients/
 // import { CommunicationsTimeline } from "@/app/advisor/dashboard/clients/[id]/_components/communications-timeline";
 import { AdminLenderReviewCard } from "@/components/admin/admin-lender-review-card";
 import { isClientScopedDoc, matchesActiveBusiness, normalizeSupabaseJoin } from "@/lib/document-scope";
-import { offersGrouping, groupsForDocCode, LENDER_DOCUMENTATION_DOC_CODE } from "@/lib/document-groups";
+import { offersGrouping, LENDER_DOCUMENTATION_DOC_CODE } from "@/lib/document-groups";
 import { LenderDocumentFolders } from "@/components/client-file/panels/lender-document-folders";
 import { useLenderFolders } from "@/hooks/use-lender-folders";
 import { zipDocuments, downloadDocument } from "@/lib/document-download";
@@ -2752,9 +2752,7 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
                             {/* Which group these files belong to. Above the file
                                 picker so a twelve-month batch is filed before it
                                 is chosen, not after. */}
-                            {offersGrouping(upload_doc_code, {
-                                groupCount: groupsForDocCode(document_groups, upload_doc_code).length,
-                            }) && (
+                            {offersGrouping(upload_doc_code) && (
                                 <DocumentGroupPicker
                                     docCode={upload_doc_code}
                                     businessProfileId={active_business_id}

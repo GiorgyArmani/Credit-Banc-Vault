@@ -563,9 +563,7 @@ export function UwDocumentPacket({
         // sectioned view also appears on a field with no groups yet — that empty
         // state is where the group picker and the bulk-file bar live, and
         // without it there is nowhere to start organising from.
-        const is_grouped_category = offersGrouping(doc_type.code, {
-            groupCount: groupsForDocCode(document_groups, doc_type.code).length,
-        });
+        const is_grouped_category = offersGrouping(doc_type.code);
 
         // Define status theme
         const status = is_approved ? 'approved' : has_docs ? 'uploaded' : 'pending';

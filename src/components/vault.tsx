@@ -130,13 +130,7 @@ function DocumentCard({
   // Ungrouped section for staff to sort. Never a blocking requirement.
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const fieldGroups = groupsForDocCode(documentGroups, docType.code);
-  // `multiple` is required_documents.is_multiple, threaded through the
-  // requirements API — the authoritative signal, so this card doesn't fall back
-  // to the static mirror in @/lib/document-groups.
-  const offersGroupPicker = offersGrouping(docType.code, {
-    isMultiple: docType.multiple,
-    groupCount: fieldGroups.length,
-  });
+  const offersGroupPicker = offersGrouping(docType.code);
 
   const relevantDocs = documents.filter(doc =>
     doc.category === docType.code ||

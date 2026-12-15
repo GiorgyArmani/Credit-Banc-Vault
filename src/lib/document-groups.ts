@@ -148,7 +148,7 @@ export interface GroupIdentifierConfig {
 }
 
 export interface GroupFieldConfig {
-  /** One group, in this field's language: `Bank account`, `Tax year`, `Person`. */
+  /** One group as the UI calls it: `Folder` everywhere except Lender Documentation (`Lender`). */
   noun: string;
   /** Several of them, for headings and empty states. */
   nounPlural: string;
@@ -175,7 +175,7 @@ export interface GroupFieldConfig {
  *
  * A field absent from this map gets DEFAULT_GROUP_CONFIG and still groups
  * perfectly well — the map exists to make the common fields read naturally
- * ("Tax year", not "Group name"), not to gate the feature. Adding a field here
+ * (example placeholders, optional extra fields), not to gate the feature. Adding a field here
  * is a pure content change.
  */
 export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
@@ -186,17 +186,16 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
    * organised statements, their file names and their lender packets stable.
    */
   [BANK_STATEMENTS_DOC_CODE]: {
-    noun: "Bank account",
-    nounPlural: "Bank accounts",
-    nameLabel: "Bank name",
-    namePlaceholder: "Bank name (e.g. Chase)",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. Chase)",
     identifier: {
       label: "Last 4 digits",
-      placeholder: "Last 4 digits",
+      placeholder: "Last 4 digits (optional)",
       digitsOnly: true,
       maxLength: 4,
       mask: true,
-      required: true,
       pattern: "^\\d{4}$",
       patternError: "Enter exactly the last 4 digits of the account number",
     },
@@ -209,34 +208,33 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
     ],
     nicknameLabel: "Nickname",
     nicknamePlaceholder: "Nickname (optional)",
-    helpText: "Group each statement under the account it came from.",
+    helpText: "Create folders and file each document into one.",
   },
 
   credit_card_statements: {
-    noun: "Card",
-    nounPlural: "Cards",
-    nameLabel: "Issuer",
-    namePlaceholder: "Issuer (e.g. Amex)",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. Amex)",
     identifier: {
       label: "Last 4 digits",
-      placeholder: "Last 4 digits",
+      placeholder: "Last 4 digits (optional)",
       digitsOnly: true,
       maxLength: 4,
       mask: true,
-      required: true,
       pattern: "^\\d{4}$",
       patternError: "Enter exactly the last 4 digits of the card number",
     },
     nicknameLabel: "Nickname",
     nicknamePlaceholder: "Nickname (optional)",
-    helpText: "Group each statement under the card it came from.",
+    helpText: "Create folders and file each document into one.",
   },
 
   tax_returns: {
-    noun: "Tax year",
-    nounPlural: "Tax years",
-    nameLabel: "Year",
-    namePlaceholder: "Year (e.g. 2024)",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 2024)",
     subtypeLabel: "Return type",
     subtypes: [
       { value: "business", label: "Business" },
@@ -245,7 +243,7 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
     nicknameLabel: "Entity or person",
     nicknamePlaceholder: "Entity or person (optional)",
     newestFirst: true,
-    helpText: "Group each return under its tax year.",
+    helpText: "Create folders and file each document into one.",
   },
 
   /**
@@ -253,40 +251,40 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
    * lands four. The person is the only axis that makes that legible.
    */
   drivers_license: {
-    noun: "Person",
-    nounPlural: "People",
-    nameLabel: "Full name",
-    namePlaceholder: "Full name",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name",
     nicknameLabel: "Role",
     nicknamePlaceholder: "Role (e.g. Owner, Guarantor)",
-    helpText: "Group each licence under the person it belongs to.",
+    helpText: "Create folders and file each document into one.",
   },
 
   [CO_OWNER_DOCUMENTS_DOC_CODE]: {
-    noun: "Owner",
-    nounPlural: "Owners",
-    nameLabel: "Owner's full name",
-    namePlaceholder: "Owner's full name",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name",
     nicknameLabel: "Ownership",
     nicknamePlaceholder: "Ownership (e.g. 40%)",
-    helpText: "Group each document under the owner it belongs to.",
+    helpText: "Create folders and file each document into one.",
   },
 
   pfs: {
-    noun: "Person",
-    nounPlural: "People",
-    nameLabel: "Full name",
-    namePlaceholder: "Full name",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name",
     nicknameLabel: "Role",
     nicknamePlaceholder: "Role (e.g. Owner, Guarantor)",
-    helpText: "Group each statement under the person it describes.",
+    helpText: "Create folders and file each document into one.",
   },
 
   insurance_documents: {
-    noun: "Policy",
-    nounPlural: "Policies",
-    nameLabel: "Carrier",
-    namePlaceholder: "Carrier (e.g. Hartford)",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. Hartford)",
     identifier: {
       label: "Policy number",
       placeholder: "Policy number (optional)",
@@ -300,76 +298,85 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
       { value: "bop", label: "BOP" },
       { value: "other", label: "Other" },
     ],
-    helpText: "Group each document under the policy it belongs to.",
+    helpText: "Create folders and file each document into one.",
   },
 
   loan_agreements: {
-    noun: "Lender",
-    nounPlural: "Lenders",
-    nameLabel: "Lender",
-    namePlaceholder: "Lender name",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name",
     nicknameLabel: "Product",
     nicknamePlaceholder: "Product (optional)",
-    helpText: "Group each agreement under its lender.",
+    helpText: "Create folders and file each document into one.",
   },
 
   payoff_letters: {
-    noun: "Lender",
-    nounPlural: "Lenders",
-    nameLabel: "Lender",
-    namePlaceholder: "Lender name",
-    helpText: "Group each letter under its lender.",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name",
+    helpText: "Create folders and file each document into one.",
   },
 
   /** Periodic financials — the axis is the period they cover. */
   profit_loss: {
-    noun: "Period",
-    nounPlural: "Periods",
-    nameLabel: "Period",
-    namePlaceholder: "Period (e.g. 2025 or FY2024)",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 2025 or FY2024)",
     newestFirst: true,
-    helpText: "Group each statement under the period it covers.",
+    helpText: "Create folders and file each document into one.",
   },
 
   balance_sheets: {
-    noun: "Period",
-    nounPlural: "Periods",
-    nameLabel: "Period",
-    namePlaceholder: "Period (e.g. 2025 or FY2024)",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 2025 or FY2024)",
     newestFirst: true,
-    helpText: "Group each sheet under the period it covers.",
+    helpText: "Create folders and file each document into one.",
   },
 
   mortgage_statement: {
-    noun: "Property",
-    nounPlural: "Properties",
-    nameLabel: "Property",
-    namePlaceholder: "Property (e.g. 120 Main St)",
-    helpText: "Group each statement under its property.",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 120 Main St)",
+    helpText: "Create folders and file each document into one.",
   },
 
   lease_agreement: {
-    noun: "Property",
-    nounPlural: "Properties",
-    nameLabel: "Property",
-    namePlaceholder: "Property (e.g. 120 Main St)",
-    helpText: "Group each lease under its property.",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 120 Main St)",
+    helpText: "Create folders and file each document into one.",
   },
 
   re_schedule: {
-    noun: "Property",
-    nounPlural: "Properties",
-    nameLabel: "Property",
-    namePlaceholder: "Property (e.g. 120 Main St)",
-    helpText: "Group each schedule under its property.",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 120 Main St)",
+    helpText: "Create folders and file each document into one.",
+  },
+
+  /** A client with many entities closes on many deals — one folder per entity. */
+  closing_statement: {
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name (e.g. 120 Main St LLC)",
+    helpText: "Create folders and file each document into one.",
   },
 
   equipment_invoice: {
-    noun: "Vendor",
-    nounPlural: "Vendors",
-    nameLabel: "Vendor",
-    namePlaceholder: "Vendor name",
-    helpText: "Group each invoice under its vendor.",
+    noun: "Folder",
+    nounPlural: "Folders",
+    nameLabel: "Folder name",
+    namePlaceholder: "Folder name",
+    helpText: "Create folders and file each document into one.",
   },
 
   /**
@@ -391,7 +398,7 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
     nounPlural: "Folders",
     nameLabel: "Folder name",
     namePlaceholder: "Folder name",
-    helpText: "Group loose files into folders.",
+    helpText: "Create folders and file each document into one.",
   },
 };
 
@@ -400,10 +407,10 @@ export const GROUP_FIELD_CONFIGS: Record<string, GroupFieldConfig> = {
  * is enough to cut a list into sections, which is the whole job.
  */
 export const DEFAULT_GROUP_CONFIG: GroupFieldConfig = {
-  noun: "Group",
-  nounPlural: "Groups",
-  nameLabel: "Group name",
-  namePlaceholder: "Group name",
+  noun: "Folder",
+  nounPlural: "Folders",
+  nameLabel: "Folder name",
+  namePlaceholder: "Folder name",
   nicknameLabel: "Note",
   nicknamePlaceholder: "Note (optional)",
 };
@@ -418,58 +425,12 @@ export function getGroupConfig(code: string | null | undefined): GroupFieldConfi
  * ========================================================================== */
 
 /**
- * Mirrors `required_documents.is_multiple` as of 2026-08-14.
- *
- * A FALLBACK, not the authority — `offersGrouping` prefers the real value
- * whenever the caller has it. This exists so surfaces that never load
- * is_multiple (the underwriting file reads its doc types from a different
- * query) still show the picker on the fields that need it.
- *
- * Drift here is benign in both directions: the picker appears or doesn't, and
- * the "groups already exist" clause below always wins, so a field someone has
- * actually organised never loses its picker regardless of what this says.
+ * Should this field show the folder picker? Every field does: the team sorts
+ * any document type into folders it names (one per entity, year, account…).
+ * Choosing one is never required — no pick = Ungrouped.
  */
-export const MULTI_FILE_DOC_CODES = new Set<string>([
-  "8821_4506",
-  "balance_sheets",
-  BANK_STATEMENTS_DOC_CODE,
-  CO_OWNER_DOCUMENTS_DOC_CODE,
-  "credit_card_statements",
-  "drivers_license",
-  "equipment_invoice",
-  "insurance_documents",
-  LENDER_DOCUMENTATION_DOC_CODE,
-  "loan_agreements",
-  "misc_files",
-  "payoff_letters",
-  "profit_loss",
-  "tax_returns",
-  "voided_check",
-]);
-
-/**
- * Should this field show the group picker?
- *
- * Grouping is available on EVERY field — nothing here refuses it — but the
- * control only earns its place where files actually pile up. A voided check is
- * one file; putting a "which group?" select above it is friction bought for
- * nothing.
- *
- * Three inputs, in priority order:
- *   1. `groupCount` > 0 — someone has already organised this field. Always show,
- *      whatever the other two say, or their groups become unreachable.
- *   2. `isMultiple` — the authoritative required_documents flag, when the caller
- *      has it.
- *   3. MULTI_FILE_DOC_CODES — the static mirror, for callers that don't.
- */
-export function offersGrouping(
-  code: string | null | undefined,
-  opts?: { isMultiple?: boolean | null; groupCount?: number },
-): boolean {
-  if (!code) return false;
-  if ((opts?.groupCount ?? 0) > 0) return true;
-  if (typeof opts?.isMultiple === "boolean") return opts.isMultiple;
-  return MULTI_FILE_DOC_CODES.has(code);
+export function offersGrouping(code: string | null | undefined): boolean {
+  return !!code;
 }
 
 /* ========================================================================== *
