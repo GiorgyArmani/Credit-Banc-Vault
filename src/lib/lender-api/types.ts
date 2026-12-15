@@ -221,6 +221,13 @@ export interface LenderApiProvider {
   suggestPicks(source: LenderApiSource): Record<string, string | null>;
   buildApplication(source: LenderApiSource, picks: Picks, ctx: { referenceId: string }): BuiltApplication;
   tagsForDocCode(docCode: string | null): string[];
+  /** The lender's per-file size limit. A PDF over it is split into parts before sending. */
+  maxFileBytes?: number;
+  /**
+   * The lender takes .xlsx files: spreadsheets go as the original. Unset means
+   * we don't know or it doesn't, so they go as a stamped PDF (always accepted).
+   */
+  acceptsSpreadsheets?: boolean;
   /**
    * The lender takes files only inside the application itself (no upload
    * endpoint afterwards): the engine prepares the chosen documents first and

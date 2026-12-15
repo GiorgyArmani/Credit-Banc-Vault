@@ -318,6 +318,12 @@ describe("attachment results", () => {
     ]);
   });
 
+  it("keeps a split document unsent when any of its parts failed, in either order", () => {
+    expect(mergeAttachmentResults([], [r("a", false), r("a", true)])).toEqual([r("a", false)]);
+    expect(mergeAttachmentResults([], [r("a", true), r("a", false)])).toEqual([r("a", false)]);
+    expect(mergeAttachmentResults([], [r("a", true), r("a", true)])).toEqual([r("a", true)]);
+  });
+
   it("is sent only when every selected document was accepted", () => {
     expect(submissionStatusFromResults(["a", "b"], [r("a", true), r("b", true)])).toBe("sent");
     expect(submissionStatusFromResults(["a", "b"], [r("a", true)])).toBe("partial");

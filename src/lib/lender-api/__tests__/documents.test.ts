@@ -87,12 +87,31 @@ describe("selectSubmittable", () => {
   });
 
   it("flags unstampable files and attaches provider tags and labels", () => {
+    const [docx] = selectSubmittable({
+      ...base,
+      approvals: [],
+      rows: [row({ id: "x", name: "notes.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })],
+    });
+    expect(docx).toMatchObject({ stampable: false, tags: ["bank_statement"], label: "BUSINESS_BANK_STATEMENTS", file_name: "notes.docx" });
+  });
+
+  it("marks a spreadsheet as sent stamped (it goes out as a PDF)", () => {
     const [xlsx] = selectSubmittable({
       ...base,
       approvals: [],
       rows: [row({ id: "x", name: "pnl.xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })],
     });
-    expect(xlsx).toMatchObject({ stampable: false, tags: ["bank_statement"], label: "BUSINESS_BANK_STATEMENTS", file_name: "pnl.xlsx" });
+    expect(xlsx).toMatchObject({ stampable: true });
+  });
+
+  it("sends the original spreadsheet to a lender that takes .xlsx", () => {
+    const [xlsx] = selectSubmittable({
+      ...base,
+      approvals: [],
+      acceptsSpreadsheets: true,
+      rows: [row({ id: "x", name: "pnl.xlsx", type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })],
+    });
+    expect(xlsx).toMatchObject({ stampable: false });
   });
 
   it("offers Lender Documentation only to the lender its group names", () => {

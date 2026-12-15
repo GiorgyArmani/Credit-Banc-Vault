@@ -31,6 +31,7 @@ import { PDFDocument, degrees, rgb, StandardFonts } from "@cantoo/pdf-lib";
 import { readFile } from "fs/promises";
 import path from "path";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isSpreadsheet, spreadsheetToPdf } from "@/lib/spreadsheet-to-pdf";
 
 export const DOCUMENTS_BUCKET = "user-documents";
 export const WATERMARK_PREFIX = "watermarked";
@@ -220,12 +221,15 @@ export interface WatermarkResult {
  */
 export async function getWatermarkedPath(
   admin: SupabaseClient,
-  doc: { storage_path: string; type?: string | null; name?: string | null }
+  doc: { storage_path: string; type?: string | null; name?: string | null },
+  // Lender API sends only: a spreadsheet goes out as a stamped table PDF. Share
+  // links keep the .xlsx so lenders can preview it or open it in Sheets.
+  opts?: { convertSpreadsheets?: boolean }
 ): Promise<WatermarkResult> {
   const original = doc.storage_path;
   const name = doc.name ?? original;
 
-  if (!isStampable(doc.type, name)) {
+  if (!isStampable(doc.type, name) && !(opts?.convertSpreadsheets && isSpreadsheet(doc.type, name))) {
     return { path: original, stamped: false, generated: false };
   }
 
@@ -256,6 +260,8 @@ export async function getWatermarkedPath(
       // Many bank exports are encrypted with an empty user password. They must
       // be DECRYPTED, not loaded with ignoreEncryption — see the import note.
       pdf = await loadDecrypted(bytes);
+    } else if (isSpreadsheet(mime, name)) {
+      pdf = await PDFDocument.load(await spreadsheetToPdf(bytes));
     } else {
       pdf = await imageToPdf(bytes, mime, name);
     }

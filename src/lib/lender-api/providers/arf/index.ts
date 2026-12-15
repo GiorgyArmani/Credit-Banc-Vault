@@ -94,6 +94,7 @@ function jobIdOf(data: Record<string, unknown> | null): string | null {
 export const arf: LenderApiProvider = {
   id: "arf",
   displayName: ARF_DISPLAY_NAME,
+  maxFileBytes: ARF_MAX_FILE_BYTES,
   documentsInline: true,
   matchesLender: isArfLenderName,
   isConfigured: isArfConfigured,

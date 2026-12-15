@@ -56,6 +56,7 @@ async function pushIfDraft(externalId: string, status: unknown): Promise<string 
 export const idea: LenderApiProvider = {
   id: "idea",
   displayName: IDEA_DISPLAY_NAME,
+  maxFileBytes: IDEA_MAX_FILE_BYTES,
   matchesLender: isIdeaLenderName,
   isConfigured: isIdeaConfigured,
   requiredVaultFields: IDEA_REQUIRED_VAULT_FIELDS,

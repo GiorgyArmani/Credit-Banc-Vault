@@ -45,6 +45,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 export const onewest: LenderApiProvider = {
   id: "onewest",
   displayName: ONEWEST_DISPLAY_NAME,
+  maxFileBytes: ONEWEST_MAX_FILE_BYTES,
   matchesLender: isOneWestLenderName,
   isConfigured: isOneWestConfigured,
   requiredVaultFields: ONEWEST_REQUIRED_VAULT_FIELDS,

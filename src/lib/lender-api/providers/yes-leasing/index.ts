@@ -32,6 +32,7 @@ const base = (d: OutboundDocument) => ({ documentId: d.documentId, filename: d.f
 export const yesLeasing: LenderApiProvider = {
   id: "yes_leasing",
   displayName: YES_LEASING_DISPLAY_NAME,
+  maxFileBytes: YES_LEASING_MAX_FILE_BYTES,
   documentsInline: true,
   matchesLender: isYesLeasingLenderName,
   isConfigured: isYesLeasingConfigured,

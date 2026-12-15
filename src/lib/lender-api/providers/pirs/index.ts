@@ -72,6 +72,9 @@ function itemError(item: unknown): string | null {
 export const pirs: LenderApiProvider = {
   id: "pirs",
   displayName: PIRS_DISPLAY_NAME,
+  maxFileBytes: PIRS_MAX_FILE_BYTES,
+  // PIRS: "no type limit" (2026-10-16 answers).
+  acceptsSpreadsheets: true,
   matchesLender: isPirsLenderName,
   isConfigured: isPirsConfigured,
   requiredVaultFields: PIRS_REQUIRED_VAULT_FIELDS,

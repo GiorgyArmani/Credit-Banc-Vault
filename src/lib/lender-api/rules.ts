@@ -188,9 +188,14 @@ export function mergeAttachmentResults(
 ): OutboundDocumentResult[] {
   const byId = new Map(prev.map((r) => [r.documentId, r]));
   const order = prev.map((r) => r.documentId);
+  // A document split into parts has one result per part; any failed part keeps
+  // the whole document unsent (a retry resends every part).
+  const failedInBatch = new Set<string>();
   for (const r of next) {
     if (!byId.has(r.documentId)) order.push(r.documentId);
+    if (failedInBatch.has(r.documentId)) continue;
     byId.set(r.documentId, r);
+    if (!r.accepted) failedInBatch.add(r.documentId);
   }
   return order.map((id) => byId.get(id)!);
 }
