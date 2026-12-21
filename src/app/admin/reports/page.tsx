@@ -16,7 +16,7 @@ import {
   STUCK_STAGE_DAYS,
   LENDER_WAIT_DAYS,
   DOCS_OWED_DAYS,
-  LEAD_SOURCE_LABEL,
+  NO_LEAD_SOURCE,
   type ReportInput,
   type Reports,
 } from './_lib/reports'
@@ -40,7 +40,7 @@ async function load_input(advisor_id: string | null): Promise<ReportInput> {
   const results = await Promise.all([
     all<ReportInput['vaults'][number]>(
       'client_data_vault',
-      'id, user_id, client_name, company_name, advisor_id, advisor_name, created_at, capital_requested, referral_partner_id, affiliate_lead_id, iso_partner_id',
+      'id, user_id, client_name, company_name, advisor_id, advisor_name, created_at, capital_requested, referral_partner_id, affiliate_lead_id, iso_partner_id, lead_source, lead_source_detail',
       advisor_id ? (q) => q.eq('advisor_id', advisor_id) : undefined,
     ),
     all<ReportInput['advisors'][number]>('advisors', 'id, first_name, last_name, is_external, external_advisor_id, referral_partner_id'),
@@ -383,12 +383,13 @@ function LenderResults({ rows }: { rows: Reports['lenders'] }) {
 }
 
 function LeadSources({ rows }: { rows: Reports['lead_sources'] }) {
-  const unknown = rows.find((s) => s.source === 'none')
+  const unknown = rows.find((s) => s.source === NO_LEAD_SOURCE)
   const total_new = rows.reduce((sum, s) => sum + s.new_files, 0)
   return (
     <section className={`${CARD} xl:col-span-2`}>
       <SectionHead title="Lead sources" sub="New files and funded deals in this range, by where the file came from" />
-      <table className="w-full text-sm">
+      {rows.length === 0 && <Empty>No new files or funded deals in this range</Empty>}
+      <table className={rows.length === 0 ? 'hidden' : 'w-full text-sm'}>
         <thead>
           <tr>
             <th scope="col" className={TH}>Source</th>
@@ -400,7 +401,7 @@ function LeadSources({ rows }: { rows: Reports['lead_sources'] }) {
         <tbody className="divide-y divide-black/5">
           {rows.map((s) => (
             <tr key={s.source}>
-              <td className={`${TD} ${s.source === 'none' ? 'text-slate-500' : 'text-cb-navy'}`}>{LEAD_SOURCE_LABEL[s.source]}</td>
+              <td className={`${TD} ${s.source === NO_LEAD_SOURCE ? 'text-slate-500' : 'text-cb-navy'}`}>{s.source}</td>
               <td className={`${TD_NUM} text-cb-navy`}>{s.new_files}</td>
               <td className={`${TD_NUM} ${s.funded > 0 ? 'text-cb-navy' : 'text-slate-400'}`}>{s.funded}</td>
               <td className={`${TD_NUM} ${s.funded_amount > 0 ? 'font-medium text-cb-emerald700' : 'text-slate-400'}`}>
@@ -412,8 +413,8 @@ function LeadSources({ rows }: { rows: Reports['lead_sources'] }) {
       </table>
       {unknown && unknown.new_files > 0 && (
         <p className="mt-4 border-t border-black/5 pt-4 text-xs text-slate-500">
-          {unknown.new_files} of {plural(total_new, 'new file')} have no source in the Vault. Files from GHL prequal forms and
-          advisors' own leads land here until the Vault records a lead source
+          {unknown.new_files} of {plural(total_new, 'new file')} have no lead source recorded. Set it on the client file,
+          in the Team card
         </p>
       )}
     </section>

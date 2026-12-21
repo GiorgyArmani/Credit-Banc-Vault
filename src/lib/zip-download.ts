@@ -26,8 +26,8 @@ import { downloadZip } from "client-zip";
 export interface ZipEntry {
   /** Display name, used for the file name inside the archive. */
   name: string;
-  /** ZIP subdirectory. Omit for the archive root. */
-  folder?: string | null;
+  /** ZIP subdirectory — an array nests (`["Tax Returns", "2024"]`). Omit for the archive root. */
+  folder?: string | string[] | null;
   /**
    * Where the bytes come from. Exactly one of these.
    *
@@ -85,9 +85,9 @@ function sanitizeSegment(segment: string): string {
  * this a 133-file bank-statement folder collapses to a single entry (most zip
  * readers keep the last one) and the lender silently loses 132 documents.
  */
-function uniquePath(taken: Set<string>, folder: string | null, name: string): string {
+function uniquePath(taken: Set<string>, folder: string | string[] | null, name: string): string {
   const safe_name = sanitizeSegment(name);
-  const safe_folder = folder ? sanitizeSegment(folder) : null;
+  const safe_folder = [folder ?? []].flat().map(sanitizeSegment).join("/") || null;
 
   // Split the extension so the counter lands before it: "file (2).pdf".
   const dot = safe_name.lastIndexOf(".");

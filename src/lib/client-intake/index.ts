@@ -20,6 +20,7 @@ import { saveClientOwners } from '@/lib/owners';
 import { getStandingFollowerIds } from '@/lib/standing-followers';
 import { isRetiredDoc } from '@/lib/document-packages-shared';
 import { CO_OWNER_DOCUMENTS_DOC_CODE } from '@/lib/document-groups';
+import { leadSourceGhlFields, parseLeadSource } from '@/lib/lead-source';
 import { blankToNullPct, validateIntakeBody } from './validate';
 
 export type IntakeAdvisor = {
@@ -224,6 +225,17 @@ export async function runClientIntake(body: any, actor: IntakeActor): Promise<In
       return respond({ success: false, error: validation.error }, { status: 400 });
     }
     const client_phone_e164 = validation.phoneE164;
+
+    // A file with a referral partner is a referral-partner lead by definition:
+    // a partner advisor's own deal (the form hides the picker from them), or a
+    // partner picked on the form. Stamped here whatever source was sent.
+    const lead = parseLeadSource(
+      actor.advisor.referral_partner_id || body.referral_partner?.trim() ? 'referral_partner' : body.lead_source,
+      body.lead_source_detail,
+    );
+    if (!lead.ok) {
+      return respond({ success: false, error: lead.error }, { status: 400 });
+    }
 
     console.log('✅ Basic validations passed');
 
@@ -433,6 +445,8 @@ export async function runClientIntake(body: any, actor: IntakeActor): Promise<In
       // when the env isn't set, so this keeps working before anyone configures it.
       create_custom_field('GHL_CF_REFERRAL_ASSIGNED', body.referral_partner, referral_assigned_field_id ?? undefined),
 
+      ...leadSourceGhlFields(lead.lead_source, lead.lead_source_detail),
+
     ].filter(Boolean); // Remove null fields
 
     console.log(`✅ ${custom_fields.length} custom fields prepared for GHL`);
@@ -614,6 +628,10 @@ export async function runClientIntake(body: any, actor: IntakeActor): Promise<In
 
       // Internal referral partner (who referred this deal) — optional.
       referral_partner: body.referral_partner || null,
+
+      // Where the client came from (src/lib/lead-source.ts).
+      lead_source: lead.lead_source,
+      lead_source_detail: lead.lead_source_detail,
 
       // Metadata
       status: 'active',

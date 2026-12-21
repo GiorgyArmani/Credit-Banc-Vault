@@ -118,6 +118,7 @@ import { ContactRow } from "@/components/client-file/contact-row";
 import { StatusLine } from "@/components/client-file/status-line";
 import { latestPipelineStatus, scopePipelineHistory } from "@/components/client-file/pipeline-scope";
 import { ReferralPartnerPicker } from "@/components/client-file/referral-partner-picker";
+import { LeadSourceEditor } from "@/components/client-file/lead-source-editor";
 import { getClientFileCapabilities, getClientFilePortal } from "@/components/client-file/capabilities";
 import { useFileTab } from "@/components/client-file/use-file-tab";
 import {
@@ -292,6 +293,8 @@ interface ClientProfile {
     employees_count?: number;
     is_home_based?: boolean | null;
     referral_partner?: string | null;
+    lead_source?: string | null;
+    lead_source_detail?: string | null;
     advisor_id?: string | null;
     advisor_name?: string | null;
     reassignment_paused_until?: string | null;
@@ -902,6 +905,8 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
           is_home_based,
           industry,
           referral_partner,
+          lead_source,
+          lead_source_detail,
           advisor_name,
           reassignment_paused_until,
           reassigned_to_catch_all_at
@@ -1715,7 +1720,12 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
         try {
             const result = await setReferralPartner(client_id, partner);
             if (result.success) {
-                set_client_profile((prev) => (prev ? { ...prev, referral_partner: partner } : prev));
+                // The server stamps the lead source when a partner is set.
+                set_client_profile((prev) => (prev ? {
+                    ...prev,
+                    referral_partner: partner,
+                    ...(partner ? { lead_source: "referral_partner", lead_source_detail: null } : {}),
+                } : prev));
                 toast.success(partner ? `Referral partner set to ${partner}` : "Referral partner cleared");
             } else {
                 toast.error(result.error || "Failed to update referral partner");
@@ -2440,6 +2450,20 @@ export function WorkspaceClientFile({ basePath }: { basePath: string }) {
                             >
                                 <div className="space-y-3 px-5 pt-4">
                                     <FactList facts={[{ label: "Advisor", value: client_profile.advisor_name || "Unassigned" }]} />
+                                    {/* Same audience as the referral partner: internal advisors + admin. */}
+                                    {capabilities.showReferralPartner && (
+                                        <div className="space-y-1.5">
+                                            <p className="text-xs text-cb-ink/50">Lead source</p>
+                                            <LeadSourceEditor
+                                                client_id={client_profile.id}
+                                                source={client_profile.lead_source ?? null}
+                                                detail={client_profile.lead_source_detail ?? null}
+                                                on_saved={(lead_source, lead_source_detail) =>
+                                                    set_client_profile((prev) => (prev ? { ...prev, lead_source, lead_source_detail } : prev))
+                                                }
+                                            />
+                                        </div>
+                                    )}
                                     {capabilities.showReferralPartner && (
                                         <div className="space-y-1.5">
                                             <p className="text-xs text-cb-ink/50">Referral partner</p>

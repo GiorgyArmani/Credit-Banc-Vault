@@ -62,7 +62,7 @@ export default async function SharePage({
           aria-hidden
           className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-cb-mint/10 blur-3xl"
         />
-        <div className="relative z-10 mx-auto flex max-w-3xl items-center gap-4 px-6 py-6">
+        <div className="relative z-10 mx-auto flex max-w-5xl items-center gap-4 px-6 py-6">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
             <ShieldCheck className="h-5 w-5 text-cb-mint" />
           </span>
@@ -81,7 +81,7 @@ export default async function SharePage({
         />
       </header>
 
-      <main className="mx-auto max-w-3xl px-6 py-10">
+      <main className="mx-auto max-w-5xl px-6 py-10">
         {/* Summary card */}
         <div className="mb-6 rounded-2xl border border-black/5 bg-white p-7 shadow-[0_1px_2px_rgba(0,3,33,0.04)]">
           <h1 className="font-headline text-2xl font-extrabold tracking-tight text-cb-ink">

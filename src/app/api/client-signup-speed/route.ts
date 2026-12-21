@@ -29,6 +29,7 @@ import { attributeReferralPartnerToVault, resolvePartnerAssignedFieldId } from '
 import { attachAdminOversightToPartnerDeal } from '@/lib/partner-deal-oversight';
 import { attachStandingFollowers } from '@/lib/standing-followers';
 import { isRetiredDoc } from '@/lib/document-packages-shared';
+import { leadSourceGhlFields, parseLeadSource } from '@/lib/lead-source';
 
 const supabase_admin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -442,6 +443,17 @@ export async function POST(request: Request) {
       `${advisor_row.first_name ?? ''} ${advisor_row.last_name ?? ''}`.trim() || 'Unknown';
     console.log(`✅ Advisor resolved: ${advisor_id} (${advisor_name})`);
 
+    // A file with a referral partner is a referral-partner lead by definition:
+    // a partner advisor's own deal (the form hides the picker from them), or a
+    // partner picked on the form. Stamped here whatever source was sent.
+    const lead = parseLeadSource(
+      advisor_row.referral_partner_id || body.referral_partner?.trim() ? 'referral_partner' : body.lead_source,
+      body.lead_source_detail,
+    );
+    if (!lead.ok) {
+      return NextResponse.json({ success: false, error: lead.error }, { status: 400 });
+    }
+
     // ========== STEP 2: CREATE/UPDATE USER IN AUTH ==========
     const existing_user = await findUserByEmail(supabase_admin, body.client_email);
 
@@ -582,6 +594,7 @@ export async function POST(request: Request) {
       // Assigned": that identifies the public-program AFFILIATE owed a $500 gift
       // card on funding. The id is resolved by merge key when the env isn't set.
       create_custom_field('GHL_CF_REFERRAL_ASSIGNED', body.referral_partner, referral_assigned_field_id ?? undefined),
+      ...leadSourceGhlFields(lead.lead_source, lead.lead_source_detail),
     ].filter(Boolean);
 
     const advisor_ghl_user_id: string | null = advisor_row.ghl_user_id || null;
@@ -740,6 +753,10 @@ export async function POST(request: Request) {
 
       // Internal referral partner (who referred this deal) — optional.
       referral_partner: body.referral_partner || null,
+
+      // Where the client came from (src/lib/lead-source.ts).
+      lead_source: lead.lead_source,
+      lead_source_detail: lead.lead_source_detail,
 
       // Metadata — data_vault_submitted_at is intentionally NOT set, so the
       // client lands on onboarding Step 1 before signing the application.

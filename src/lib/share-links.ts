@@ -13,7 +13,13 @@
 import { randomBytes } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { matchesActiveBusiness } from "@/lib/document-scope";
-import { formatGroupShort, LENDER_DOCUMENTATION_DOC_CODE, type DocumentGroup } from "@/lib/document-groups";
+import {
+  formatGroupShort,
+  groupDocuments,
+  groupsForDocCode,
+  LENDER_DOCUMENTATION_DOC_CODE,
+  type DocumentGroup,
+} from "@/lib/document-groups";
 import { isStampable } from "@/lib/watermark";
 import { resolveServedFileName } from "@/lib/document-access";
 
@@ -68,7 +74,10 @@ export interface ShareableFile {
 export interface SharedDocument {
   id: string;
   display_name: string;
-  category_label: string;
+  /** The document type: `Tax Returns`. */
+  doc_label: string;
+  /** The folder the team filed it under, or null when it isn't in one. */
+  folder_label: string | null;
   size: number | null;
   type: string | null;
   view_url: string;
@@ -484,7 +493,9 @@ async function loadShareContext(
   // link's stored selection (or, on legacy links, to approved categories).
   let docs_query = supabase
     .from("user_documents")
-    .select("id, name, custom_label, size, type, category, doc_code, business_profile_id, storage_path, document_group_id, status, upload_date")
+    // metadata: groupDocuments reads the original file name from it to put a
+    // folder's statements in calendar order on the lender page.
+    .select("id, name, custom_label, size, type, category, doc_code, business_profile_id, storage_path, document_group_id, status, upload_date, metadata")
     .eq("user_id", client.user_id);
   if (only_document_id) docs_query = docs_query.eq("id", only_document_id);
   const { data: docs } = await docs_query;
@@ -624,9 +635,32 @@ export async function resolveShareLink(token: string): Promise<ResolvedShare | n
   // a file the recipient can't open.
   const stamping = link.watermark_enabled !== false;
 
-  const documents: SharedDocument[] = [];
+  // The lender sees the file the way underwriting organised it: document types
+  // A–Z, each cut into the team's folders by the same helper the staff views
+  // use (same folder order, same file order, unfiled files last). The page
+  // nests on doc_label / folder_label and never re-sorts.
+  const by_code = new Map<string, any[]>();
   for (const d of eligible as any[]) {
     const code = (d.doc_code ?? d.category ?? "") as string;
+    if (!by_code.has(code)) by_code.set(code, []);
+    by_code.get(code)!.push(d);
+  }
+  const all_groups = [...groups.values()];
+  const placed = [...by_code.entries()]
+    .map(([code, docs]) => ({ code, docs, doc_label: label_by_code.get(code) || code || "Document" }))
+    .sort((a, b) => a.doc_label.localeCompare(b.doc_label))
+    .flatMap(({ code, docs, doc_label }) =>
+      groupDocuments(docs, groupsForDocCode(all_groups, code)).flatMap((section) =>
+        section.documents.map((d) => ({
+          d,
+          doc_label,
+          folder_label: section.group ? section.label : null,
+        }))
+      )
+    );
+
+  const documents: SharedDocument[] = [];
+  for (const { d, doc_label, folder_label } of placed) {
     // Not the bare custom_label: uploads auto-label files "Debt Schedule -
     // Jorge Rivera" with no extension, so an unstamped CSV/xlsx/docx reached
     // the lender as a file their machine couldn't open.
@@ -652,14 +686,8 @@ export async function resolveShareLink(token: string): Promise<ResolvedShare | n
     documents.push({
       id: d.id,
       display_name: filename,
-      // The lender page groups by this label, so folding the group in is what
-      // turns a wall of statements into one section per account — and a stack
-      // of returns into one section per year.
-      category_label: groupScopedCategoryLabel(
-        label_by_code.get(code) || code || "Document",
-        d.document_group_id,
-        groups
-      ),
+      doc_label,
+      folder_label,
       // Size is the ORIGINAL's — the stamped copy is a little larger, and we
       // deliberately don't stat storage for 155 files just to refine a hint.
       size: d.size ?? null,

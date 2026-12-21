@@ -337,6 +337,8 @@ export async function stampPartnerOnVault(
       .update({
         referral_partner: partner?.name ?? null,
         referral_partner_id: partner?.id ?? null,
+        // A file with a referral partner came from a referral partner.
+        ...(partner ? { lead_source: "referral_partner", lead_source_detail: null } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", vaultId);

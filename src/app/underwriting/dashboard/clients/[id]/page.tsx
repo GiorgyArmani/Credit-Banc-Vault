@@ -95,6 +95,7 @@ import { FactList } from "@/components/client-file/fact-list";
 import { EmptyLine } from "@/components/client-file/empty-line";
 import { ContactRow } from "@/components/client-file/contact-row";
 import { StatusLine } from "@/components/client-file/status-line";
+import { LeadSourceEditor } from "@/components/client-file/lead-source-editor";
 import { ReviewWorkbench, type ReviewCategory } from "@/components/client-file/review-workbench";
 import {
     formatCurrency,
@@ -177,6 +178,8 @@ interface ClientProfile {
     owner_4_ownership_pct: number | null;
     owner_5_name: string | null;
     owner_5_ownership_pct: number | null;
+    lead_source?: string | null;
+    lead_source_detail?: string | null;
     advisor: {
         first_name: string;
         last_name: string;
@@ -979,7 +982,7 @@ export default function UnderwritingClientDetailsPage() {
                     number_of_owners, owner_1_name, owner_1_ownership_pct,
                     owner_2_name, owner_2_ownership_pct, owner_3_name, owner_3_ownership_pct,
                     owner_4_name, owner_4_ownership_pct, owner_5_name, owner_5_ownership_pct,
-                    slack_channel_id, slack_channel_name,
+                    slack_channel_id, slack_channel_name, lead_source, lead_source_detail,
                     advisors!client_data_vault_advisor_id_fkey (
                         first_name, last_name, email
                     )
@@ -2491,6 +2494,17 @@ export default function UnderwritingClientDetailsPage() {
                             { label: "Email", value: client_profile.advisor.email || null },
                         ]}
                     />
+                    <div className="mt-3 space-y-1.5">
+                        <p className="text-xs text-cb-ink/50">Lead source</p>
+                        <LeadSourceEditor
+                            client_id={client_profile.id}
+                            source={client_profile.lead_source ?? null}
+                            detail={client_profile.lead_source_detail ?? null}
+                            on_saved={(lead_source, lead_source_detail) =>
+                                set_client_profile((prev) => (prev ? { ...prev, lead_source, lead_source_detail } : prev))
+                            }
+                        />
+                    </div>
                 </div>
                 {/* No <ClientFollowersCard> here: listClientFollowers goes through
                     assertCanAccessClient, which admits only the assigned advisor, a

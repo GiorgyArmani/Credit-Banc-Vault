@@ -23,7 +23,8 @@
 // unknown partner or a network hiccup must never fail a signup.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ghlGetContact, ghlResolveFieldId } from "@/lib/ghl-api";
+import { ghlGetContact, ghlResolveFieldId, ghlUpdateContact } from "@/lib/ghl-api";
+import { leadSourceGhlFields } from "@/lib/lead-source";
 import {
   resolvePartnerById,
   resolvePartnerByName,
@@ -167,6 +168,15 @@ export async function attributeReferralPartnerToVault(
           console.warn(
             `[partner-attribution] vault ${vaultId}: GHL token "${token}" matched no partner`
           );
+        } else {
+          // Only this branch can disagree with the lead source the creation
+          // form already sent to GHL, so correct it there too. Non-fatal.
+          const customFields = leadSourceGhlFields("referral_partner", null);
+          if (customFields.length) {
+            await ghlUpdateContact(ghlContactId, { customFields }).catch((err) =>
+              console.error("[partner-attribution] GHL lead-source sync failed (non-fatal):", err)
+            );
+          }
         }
       }
     }

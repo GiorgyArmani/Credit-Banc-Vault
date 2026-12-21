@@ -43,6 +43,8 @@ import { toast } from "@/lib/toast";
 import { packageForLoanTypes, FALLBACK_DOCUMENT_PACKAGE } from "@/data/program-document-packages";
 import { useDocumentPackages } from "@/hooks/use-document-packages";
 import { ReferralPartnerSelect } from "@/components/referral-partner-select";
+import { LeadSourceSelect } from "@/components/lead-source-select";
+import { parseLeadSource } from "@/lib/lead-source";
 import { isExternalAdvisor } from "@/lib/auth/roles";
 
 // FICO buckets MUST match the "Approximate Credit Score" checkboxes on the
@@ -120,6 +122,10 @@ export default function SpeedClientSignUpForm({ isSetter = false }: { isSetter?:
   // an external partner advisor IS the referral partner, so the picker is
   // hidden from them and this stays null. See the render guard below.
   const [referral_partner, set_referral_partner] = useState<string | null>(null);
+  // Where the lead came from (staff only). The detail is the social platform
+  // or the free text for "Other" — see @/lib/lead-source.
+  const [lead_source, set_lead_source] = useState("");
+  const [lead_source_detail, set_lead_source_detail] = useState("");
   const [is_partner_advisor, set_is_partner_advisor] = useState(false);
 
   // ===== Documents — decided, not picked =====
@@ -217,6 +223,12 @@ export default function SpeedClientSignUpForm({ isSetter = false }: { isSetter?:
       // Setters capture call notes here instead of "Use of Funds".
       if (isSetter) require("Call Notes", additional_notes);
       else require("Use of Funds", loan_purpose);
+      // Asked of staff only — same guard as the picker's render.
+      if (!is_partner_advisor) {
+        require("Lead Source", lead_source);
+        const lead = parseLeadSource(lead_source, lead_source_detail);
+        if (!lead.ok) errors.push(lead.error);
+      }
       // Setters don't pick a loan type — it's auto-set to "other".
       if (!isSetter && proposed_loan_types.length === 0) {
         errors.push("Select at least one proposed loan type.");
@@ -301,6 +313,8 @@ export default function SpeedClientSignUpForm({ isSetter = false }: { isSetter?:
 
         // Internal referral partner (who referred this deal) — optional.
         referral_partner,
+        lead_source,
+        lead_source_detail,
       };
 
       const res = await fetch("/api/client-signup-speed", {
@@ -597,18 +611,36 @@ export default function SpeedClientSignUpForm({ isSetter = false }: { isSetter?:
                         <Textarea id="loan_purpose" value={loan_purpose} onChange={(e) => set_loan_purpose(e.target.value)} className="rounded-2xl border-emerald-100 bg-white/50 focus:bg-white transition-all font-bold p-6" placeholder="Equipment purchase, inventory, expansion, etc." rows={2} required />
                       </div>
                     )}
-                    {/* Hidden from external partner advisors: they ARE the
+                    {/* Lead source, and — when the source is a referral
+                        partner — who referred the deal.
+                        Hidden from external partner advisors: they ARE the
                         referral partner, /api/client-signup-speed stamps the
-                        attribution from their own advisors row, and the picker
-                        would otherwise hand them every other partner's name —
-                        /api/referral-partners returns the roster to any
-                        authenticated user. Mirrors client-sign-up-form.tsx. */}
+                        source and the attribution from their own advisors row,
+                        and the picker would otherwise hand them every other
+                        partner's name — /api/referral-partners returns the
+                        roster to any authenticated user. Mirrors
+                        client-sign-up-form.tsx. */}
                     {!is_partner_advisor && (
-                      <div className="md:col-span-2">
-                        <ReferralPartnerSelect
-                          value={referral_partner}
-                          onChange={set_referral_partner}
-                        />
+                      <div className="md:col-span-2 space-y-4">
+                        <div>
+                          <Label htmlFor="lead_source" className={labelClass}>Lead Source *</Label>
+                          <LeadSourceSelect
+                            source={lead_source}
+                            detail={lead_source_detail}
+                            onChange={(source, detail) => {
+                              set_lead_source(source);
+                              set_lead_source_detail(detail);
+                              if (source !== "referral_partner") set_referral_partner(null);
+                            }}
+                            inputClassName={inputClass}
+                          />
+                        </div>
+                        {lead_source === "referral_partner" && (
+                          <ReferralPartnerSelect
+                            value={referral_partner}
+                            onChange={set_referral_partner}
+                          />
+                        )}
                       </div>
                     )}
                     {!isSetter && (

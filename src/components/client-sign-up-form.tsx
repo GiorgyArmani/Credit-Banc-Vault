@@ -12,6 +12,8 @@ import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { formatPhoneInput, isValidUsPhone } from "@/lib/phone";
 import { ReferralPartnerSelect } from "@/components/referral-partner-select";
+import { LeadSourceSelect } from "@/components/lead-source-select";
+import { parseLeadSource } from "@/lib/lead-source";
 import { canUseAdvisorWorkspace, isExternalAdvisor } from "@/lib/auth/roles";
 import {
   ChevronRight,
@@ -464,6 +466,10 @@ export default function ClientSignupForm() {
   const [advisor_id, set_advisor_id] = useState("");
   // Internal referral partner — who referred this deal (optional).
   const [referral_partner, set_referral_partner] = useState<string | null>(null);
+  // Where the lead came from (staff only). The detail is the social platform
+  // or the free text for "Other" — see @/lib/lead-source.
+  const [lead_source, set_lead_source] = useState("");
+  const [lead_source_detail, set_lead_source_detail] = useState("");
 
   // Follower advisors: additional advisors that should receive every email the primary advisor receives.
   const [follower_advisor_ids, set_follower_advisor_ids] = useState<string[]>([]);
@@ -785,6 +791,12 @@ export default function ClientSignupForm() {
       }
     } else if (n === 6) {
       require("Funding ETA", funding_eta);
+      // Asked of staff only — same guard as the picker's render.
+      if (is_advisor_context && !is_partner_advisor) {
+        require("Lead source", lead_source);
+        const lead = parseLeadSource(lead_source, lead_source_detail);
+        if (!lead.ok) errors.push(lead.error);
+      }
     }
     return errors;
   };
@@ -950,6 +962,8 @@ export default function ClientSignupForm() {
 
         // Internal referral partner (who referred this deal) — optional.
         referral_partner,
+        lead_source,
+        lead_source_detail,
 
         // ===== Documents Requested =====
         // required_documents.code values, resolved from the product package
@@ -2355,17 +2369,33 @@ export default function ClientSignupForm() {
                     </div>
                   )}
 
-                  {/* Referral partner — who referred this deal (optional).
+                  {/* Lead source, and — when the source is a referral partner —
+                      who referred this deal (optional).
                       Hidden from external partner advisors: they ARE the referral
-                      partner, the server stamps the attribution from their own
-                      advisors row, and the picker would otherwise show them every
-                      other partner's name. */}
+                      partner, the server stamps the source and the attribution
+                      from their own advisors row, and the picker would otherwise
+                      show them every other partner's name. */}
                   {is_advisor_context && !is_partner_advisor && (
-                    <div className="mt-8 pt-8 border-t border-emerald-50 max-w-md">
-                      <ReferralPartnerSelect
-                        value={referral_partner}
-                        onChange={set_referral_partner}
-                      />
+                    <div className="mt-8 pt-8 border-t border-emerald-50 max-w-md space-y-6">
+                      <div>
+                        <Label htmlFor="lead_source" className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-900/40 mb-3 block ml-1">Lead source *</Label>
+                        <LeadSourceSelect
+                          source={lead_source}
+                          detail={lead_source_detail}
+                          onChange={(source, detail) => {
+                            set_lead_source(source);
+                            set_lead_source_detail(detail);
+                            if (source !== "referral_partner") set_referral_partner(null);
+                          }}
+                          inputClassName="h-12 rounded-2xl border-emerald-100 bg-white/50 focus:bg-white transition-all font-bold px-6"
+                        />
+                      </div>
+                      {lead_source === "referral_partner" && (
+                        <ReferralPartnerSelect
+                          value={referral_partner}
+                          onChange={set_referral_partner}
+                        />
+                      )}
                     </div>
                   )}
 

@@ -6,6 +6,7 @@
 import { compute_funded_amount } from '../../dashboard/_lib/funded-amount'
 import { isClientScopedDoc } from '@/lib/document-scope'
 import { LENDER_DOCUMENTATION_DOC_CODE } from '@/lib/document-groups'
+import { formatLeadSource } from '@/lib/lead-source'
 
 export const IDLE_DAYS = 30          // same window as Overview's "stale"
 export const STUCK_STAGE_DAYS = 14   // live file sitting in one stage this long
@@ -27,6 +28,8 @@ export interface VaultRow {
   referral_partner_id: string | null
   affiliate_lead_id: string | null
   iso_partner_id: string | null
+  lead_source: string | null
+  lead_source_detail: string | null
 }
 export interface AdvisorRow {
   id: string
@@ -59,14 +62,7 @@ export interface ReportInput {
   uploads: UploadRow[]
 }
 
-export type LeadSource = 'iso' | 'partner_plus' | 'referral' | 'affiliate' | 'none'
-export const LEAD_SOURCE_LABEL: Record<LeadSource, string> = {
-  referral: 'Referral partners',
-  affiliate: 'Affiliates',
-  partner_plus: 'Partner+',
-  iso: 'ISO partners',
-  none: 'No source recorded',
-}
+export const NO_LEAD_SOURCE = 'No source recorded'
 
 const days_between = (from_ms: number, to_ms: number) => (to_ms - from_ms) / DAY
 
@@ -77,14 +73,19 @@ export function median(values: number[]): number | null {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2
 }
 
-// Most specific signal wins: an ISO file is never also "direct", and a file a
-// Partner+ advisor opened is theirs even if a referral partner is named on it.
-export function lead_source(v: VaultRow, advisor: AdvisorRow | undefined): LeadSource {
-  if (v.iso_partner_id) return 'iso'
-  if (advisor?.external_advisor_id) return 'partner_plus'
-  if (v.referral_partner_id || advisor?.referral_partner_id) return 'referral'
-  if (v.affiliate_lead_id) return 'affiliate'
-  return 'none'
+// The report row a file counts under. The source staff recorded wins; social
+// media splits by platform, "Other" does not split by its typed text. Files
+// without one (created before the field existed, and ISO / Partner+ files,
+// which no form asks) fall back to what their links imply, most specific first:
+// a file a Partner+ advisor opened is theirs even if a referral partner is
+// named on it.
+export function lead_source(v: VaultRow, advisor: AdvisorRow | undefined): string {
+  if (v.lead_source) return formatLeadSource(v.lead_source, v.lead_source === 'social_media' ? v.lead_source_detail : null)
+  if (v.iso_partner_id) return 'ISO partners'
+  if (advisor?.external_advisor_id) return 'Partner+'
+  if (v.referral_partner_id || advisor?.referral_partner_id) return formatLeadSource('referral_partner', null)
+  if (v.affiliate_lead_id) return 'Affiliates'
+  return NO_LEAD_SOURCE
 }
 
 export function compute_reports(input: ReportInput, range: { from: Date; to: Date }, now: Date) {
@@ -272,7 +273,7 @@ export function compute_reports(input: ReportInput, range: { from: Date; to: Dat
     .sort((a, b) => b.submitted - a.submitted || a.lender.localeCompare(b.lender))
 
   // ─── 4. Lead sources ───────────────────────────────────────────────────
-  const sources = new Map<LeadSource, { source: LeadSource; new_files: number; funded: number; funded_amount: number }>()
+  const sources = new Map<string, { source: string; new_files: number; funded: number; funded_amount: number }>()
   const source_row = (v: VaultRow) => {
     const src = lead_source(v, v.advisor_id ? advisor_by_id.get(v.advisor_id) : undefined)
     let s = sources.get(src)
@@ -285,8 +286,10 @@ export function compute_reports(input: ReportInput, range: { from: Date; to: Dat
     s.funded += 1
     s.funded_amount += f.amount
   }
-  const lead_sources = (Object.keys(LEAD_SOURCE_LABEL) as LeadSource[])
-    .map((src) => sources.get(src) ?? { source: src, new_files: 0, funded: 0, funded_amount: 0 })
+  // Only sources with activity in range, busiest first; "no source" always last.
+  const lead_sources = [...sources.values()].sort((a, b) =>
+    Number(a.source === NO_LEAD_SOURCE) - Number(b.source === NO_LEAD_SOURCE) ||
+    b.new_files - a.new_files || b.funded_amount - a.funded_amount || a.source.localeCompare(b.source))
 
   return { advisors, stuck_in_stage, lenders_waiting, docs_owed, lenders, lead_sources }
 }

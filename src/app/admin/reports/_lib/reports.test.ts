@@ -7,7 +7,7 @@ const ago = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOS
 
 const vault = (id: string, over: Partial<VaultRow> = {}): VaultRow => ({
   id, user_id: `u-${id}`, client_name: id, company_name: `${id} LLC`, advisor_id: "a1", advisor_name: "Ana",
-  created_at: ago(20), capital_requested: 100_000, referral_partner_id: null, affiliate_lead_id: null, iso_partner_id: null, ...over,
+  created_at: ago(20), capital_requested: 100_000, referral_partner_id: null, affiliate_lead_id: null, iso_partner_id: null, lead_source: null, lead_source_detail: null, ...over,
 });
 
 const base = (): ReportInput => ({
@@ -23,8 +23,22 @@ describe("compute_reports", () => {
     input.deals = [{ id: "d1", funded_amount: 60_000, client_vault_id: "v1" }];
     const r = compute_reports(input, RANGE, NOW);
     expect(r.advisors[0]).toMatchObject({ name: "Ana Diaz", new_files: 2, funded: 1, funded_amount: 60_000, live: 1, win_rate: 1, median_days_to_fund: 18 });
-    expect(r.lead_sources.find((s) => s.source === "referral")).toMatchObject({ new_files: 1, funded: 1, funded_amount: 60_000 });
-    expect(r.lead_sources.find((s) => s.source === "none")).toMatchObject({ new_files: 1, funded: 0 });
+    expect(r.lead_sources.find((s) => s.source === "Referral Partner")).toMatchObject({ new_files: 1, funded: 1, funded_amount: 60_000 });
+    expect(r.lead_sources.find((s) => s.source === "No source recorded")).toMatchObject({ new_files: 1, funded: 0 });
+  });
+
+  it("counts a file under its recorded lead source, by platform for social media, with no-source last", () => {
+    const input = base();
+    input.vaults = [
+      vault("v1"),
+      vault("v2", { lead_source: "social_media", lead_source_detail: "Facebook" }),
+      vault("v3", { lead_source: "social_media", lead_source_detail: "Facebook" }),
+      vault("v4", { lead_source: "other", lead_source_detail: "trade show" }),
+      // What staff recorded beats what the file's links imply.
+      vault("v5", { lead_source: "email", referral_partner_id: "rp1" }),
+    ];
+    const rows = compute_reports(input, RANGE, NOW).lead_sources.map((s) => [s.source, s.new_files]);
+    expect(rows).toEqual([["Social Media — Facebook", 2], ["Email", 1], ["Other", 1], ["No source recorded", 1]]);
   });
 
   it("lists stuck files, lenders not answering and docs owed, skipping answered and silent requests", () => {

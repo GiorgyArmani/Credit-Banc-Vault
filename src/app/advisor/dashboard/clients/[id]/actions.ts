@@ -18,6 +18,7 @@ import { resolveCatchAllAdvisor } from "@/lib/catch-all-advisor";
 import { send_file_reassignment_notification } from "@/lib/email";
 import { resolvePartnerByName } from "@/lib/referral-partners";
 import { partnerAssignedCustomFields } from "@/lib/referral-partner-attribution";
+import { leadSourceGhlFields, parseLeadSource } from "@/lib/lead-source";
 import { markLabelAsManual } from "@/lib/group-assignment";
 import { canEditClientProfile } from "@/lib/auth/profile-edit-access";
 import { assertActorMayWorkClient } from "@/lib/client-access";
@@ -609,6 +610,9 @@ export async function setReferralPartner(clientId: string, partnerName: string |
             .update({
                 referral_partner: partnerName,
                 referral_partner_id: partner?.id ?? null,
+                // A file with a referral partner came from a referral partner.
+                // Clearing the partner leaves the source for staff to correct.
+                ...(partnerName ? { lead_source: "referral_partner", lead_source_detail: null } : {}),
                 updated_at: new Date().toISOString(),
             })
             .eq("id", clientId);
@@ -623,7 +627,10 @@ export async function setReferralPartner(clientId: string, partnerName: string |
         // "who referred this" ambiguous on every contact.
         if (client.ghl_contact_id) {
             try {
-                const customFields = await partnerAssignedCustomFields(partnerName);
+                const customFields = [
+                    ...(await partnerAssignedCustomFields(partnerName)),
+                    ...(partnerName ? leadSourceGhlFields("referral_partner", null) : []),
+                ];
                 if (customFields.length) {
                     await ghlUpdateContact(client.ghl_contact_id, { customFields });
                 }
@@ -636,6 +643,63 @@ export async function setReferralPartner(clientId: string, partnerName: string |
         return { success: true };
     } catch (error: any) {
         console.error("Exception in setReferralPartner:", error);
+        return { success: false, error: error.message || "An unexpected error occurred" };
+    }
+}
+
+/**
+ * setLeadSource
+ *
+ * Saves where the client came from (src/lib/lead-source.ts). Profile-edit
+ * access — admin and underwriting on any file, advisors on files they own or
+ * follow — because underwriting edits it too and has no advisors row. Returns
+ * the stored values so the UI shows what was actually saved.
+ */
+export async function setLeadSource(clientId: string, source: string, detail: string) {
+    await assertNotReadOnly();
+    try {
+        const supabase = await createClient();
+
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error("Unauthorized");
+
+        const { data: client, error: clientError } = await supabase
+            .from("client_data_vault")
+            .select("advisor_id, ghl_contact_id")
+            .eq("id", clientId)
+            .single();
+        if (clientError || !client) throw new Error("Client not found");
+
+        await assertCanEditProfile(supabase, user.id, clientId, client.advisor_id);
+
+        const lead = parseLeadSource(source, detail);
+        if (!lead.ok) throw new Error(lead.error);
+
+        const { error: updateError } = await createAdminClient()
+            .from("client_data_vault")
+            .update({
+                lead_source: lead.lead_source,
+                lead_source_detail: lead.lead_source_detail,
+                updated_at: new Date().toISOString(),
+            })
+            .eq("id", clientId);
+
+        if (updateError) throw new Error(`Failed to update lead source: ${updateError.message}`);
+
+        // Mirror to GHL — non-fatal; the vault is the source of truth.
+        const customFields = leadSourceGhlFields(lead.lead_source, lead.lead_source_detail);
+        if (client.ghl_contact_id && customFields.length) {
+            try {
+                await ghlUpdateContact(client.ghl_contact_id, { customFields });
+            } catch (ghlError) {
+                console.error("[setLeadSource] GHL sync failed (non-fatal):", ghlError);
+            }
+        }
+
+        revalidatePath(`/advisor/dashboard/clients/${clientId}`);
+        return { success: true, lead_source: lead.lead_source, lead_source_detail: lead.lead_source_detail };
+    } catch (error: any) {
+        console.error("Exception in setLeadSource:", error);
         return { success: false, error: error.message || "An unexpected error occurred" };
     }
 }
