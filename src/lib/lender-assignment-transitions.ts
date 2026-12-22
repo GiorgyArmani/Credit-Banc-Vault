@@ -150,6 +150,48 @@ export async function markAssignmentSubmitted(
   return { ok: true, assignment: updated as Record<string, any> };
 }
 
+/**
+ * The same deal went out to this lender AGAIN while the file was still waiting
+ * on them: the lender never had the first send. The status does not change, so
+ * nobody is notified; the "sent" clock restarts and the ledger gets a new trip.
+ */
+export async function markAssignmentResent(
+  admin: SupabaseClient,
+  args: { assignmentId: string; submittedAt: string; actor: TransitionActor }
+): Promise<TransitionResult> {
+  const { assignmentId, submittedAt, actor } = args;
+
+  // Conditional on status='submitted' and not removed: a verdict or an admin
+  // removal that landed while the lender call was running must win.
+  const { data: updated, error } = await admin
+    .from("client_lender_assignments")
+    .update({ submitted_at: submittedAt, updated_at: new Date().toISOString() })
+    .eq("id", assignmentId)
+    .eq("status", "submitted")
+    .neq("admin_review", "rejected")
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    console.error("markAssignmentResent update error:", error.message);
+    return { ok: false, httpStatus: 500, error: error.message };
+  }
+  if (!updated) {
+    return { ok: false, httpStatus: 409, error: "Assignment is no longer waiting on the lender." };
+  }
+
+  // Best-effort by design — see lender-response-history.
+  await openAttempt(admin, {
+    assignmentId,
+    submittedAt,
+    resubmitReason: "Sent again by API: the lender did not have the earlier send.",
+    recordedBy: actor.id,
+    recordedByName: actor.name,
+  });
+
+  return { ok: true, assignment: updated as Record<string, any> };
+}
+
 export async function recordLenderVerdict(
   admin: SupabaseClient,
   args: {

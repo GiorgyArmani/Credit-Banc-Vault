@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import type { Gap, PickDefinition, SubmittableDocument } from "@/lib/lender-api/types";
 import { VAULT_FIELD_LABELS, type VaultField } from "@/lib/lender-api/vault-fields";
-import { needsResendConfirmation } from "@/lib/lender-api/rules";
+import { canResendSubmission, needsResendConfirmation, RESEND_CONFIRM_MESSAGE } from "@/lib/lender-api/rules";
 
 interface Preview {
   provider: { id: string; displayName: string; picks: PickDefinition[]; requiredVaultFields: VaultField[] };
@@ -172,11 +172,15 @@ export function LenderApiSubmitPanel({
   // confirm with them first (the server enforces the same rule). A stalled
   // "sending" row has no error text yet, so fall back to explaining the stall.
   const latestAttempt = preview?.submissions?.[0] ?? null;
+  // The file is already out to this lender by API: this panel sends it AGAIN.
+  const isResend = !!preview && canResendSubmission(preview.assignment.status, latestAttempt);
   const confirmMessage =
-    (needsResendConfirmation(latestAttempt, Date.now())
-      ? latestAttempt?.error ??
-        "The previous attempt stalled before the lender answered, so they may already have it. Confirm with them, then tick to send again."
-      : null) ?? serverConfirmError;
+    (isResend
+      ? RESEND_CONFIRM_MESSAGE
+      : needsResendConfirmation(latestAttempt, Date.now())
+        ? latestAttempt?.error ??
+          "The previous attempt stalled before the lender answered, so they may already have it. Confirm with them, then tick to send again."
+        : null) ?? serverConfirmError;
   const needsConfirm = !!confirmMessage;
 
   const documentGroups = useMemo(() => {
@@ -337,7 +341,10 @@ export function LenderApiSubmitPanel({
             {confirmMessage && (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-2">
                 <p className="flex items-center gap-2 font-bold">
-                  <AlertTriangle className="h-4 w-4" /> The previous attempt may have reached {preview.provider.displayName}
+                  <AlertTriangle className="h-4 w-4" />{" "}
+                  {isResend
+                    ? `This deal was already sent to ${preview.provider.displayName}`
+                    : `The previous attempt may have reached ${preview.provider.displayName}`}
                 </p>
                 <p>{confirmMessage}</p>
                 <label className="flex items-start gap-2 text-[12px] font-medium">

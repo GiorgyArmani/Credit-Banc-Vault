@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canResendSubmission,
   canRetrySubmission,
   canStartSubmission,
   decideStatusAction,
@@ -80,6 +81,29 @@ describe("canStartSubmission", () => {
       httpStatus: 409,
       error: 'Assignment status is already "submitted".',
     });
+  });
+});
+
+describe("canResendSubmission", () => {
+  const NOW = 1_700_000_000_000;
+  const recent = new Date(NOW - 1000).toISOString();
+  const stale = new Date(NOW - STALE_IN_FLIGHT_MS - 1000).toISOString();
+
+  // "failed" matters: a re-send the lender rejected must not lock the deal out.
+  it.each(["sent", "partial", "failed"])("allows a submitted file whose latest attempt is %s", (status) => {
+    expect(canResendSubmission("submitted", { status, updated_at: recent }, NOW)).toBe(true);
+  });
+
+  it.each(["sending", "lead_created"])("waits while a %s attempt may still be running", (status) => {
+    expect(canResendSubmission("submitted", { status, updated_at: recent }, NOW)).toBe(false);
+    expect(canResendSubmission("submitted", { status, updated_at: stale }, NOW)).toBe(true);
+  });
+
+  it("is only for a file still waiting on the lender, that was sent by API", () => {
+    expect(canResendSubmission("submitted", null, NOW)).toBe(false);
+    for (const status of ["pending", "approved_by_lender", "declined_by_lender", "pending_stips", "funded"]) {
+      expect(canResendSubmission(status, { status: "sent", updated_at: recent }, NOW)).toBe(false);
+    }
   });
 });
 

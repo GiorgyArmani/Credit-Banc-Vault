@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import type { ApiAssignmentSummary } from "@/lib/lender-api/route-helpers";
 // rules.ts is pure and imports only types, so it is safe in the browser.
-import { canRetrySubmission, canStartSubmission, isStaleInFlight, type SubmissionStatus } from "@/lib/lender-api/rules";
+import {
+  canResendSubmission,
+  canRetrySubmission,
+  canStartSubmission,
+  isStaleInFlight,
+  type SubmissionStatus,
+} from "@/lib/lender-api/rules";
 import { LenderApiSubmitPanel } from "./lender-api-submit-panel";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -77,6 +83,8 @@ export function LenderApiRowActions({
     ).ok ||
       // Retry is also how a stale "could not be marked submitted" warning is cleared.
       latest.error_kind === "flip_failed");
+  // Already out to this lender, and they say they don't have it: a new application.
+  const canResend = summary.sendable && canResendSubmission(assignmentStatus, latest, now);
 
   async function post(path: string, kind: "refresh" | "retry") {
     setBusy(kind);
@@ -146,12 +154,21 @@ export function LenderApiRowActions({
               </ul>
             </details>
           )}
-          {latest.external_id && (
-            <div className="flex gap-2 pt-1">
-              <Button size="sm" variant="outline" className="h-7 text-[10px]" disabled={!!busy} onClick={() => post("refresh", "refresh")}>
-                {busy === "refresh" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
-                Refresh status
-              </Button>
+          {/* A failed re-send has no lead id, and must still offer another try. */}
+          {(latest.external_id || canResend) && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {latest.external_id && (
+                <Button size="sm" variant="outline" className="h-7 text-[10px]" disabled={!!busy} onClick={() => post("refresh", "refresh")}>
+                  {busy === "refresh" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+                  Refresh status
+                </Button>
+              )}
+              {canResend && (
+                <Button size="sm" variant="outline" className="h-7 text-[10px]" disabled={!!busy} onClick={() => setOpen(true)}>
+                  <Send className="h-3 w-3 mr-1" />
+                  Send again
+                </Button>
+              )}
               {canRetry && (
                 <Button size="sm" variant="outline" className="h-7 text-[10px]" disabled={!!busy} onClick={() => post("attachments/retry", "retry")}>
                   {busy === "retry" ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RotateCcw className="h-3 w-3 mr-1" />}

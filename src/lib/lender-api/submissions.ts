@@ -9,6 +9,7 @@
 import { after } from "next/server";
 import { slackPostMessage } from "@/lib/slack-api";
 import {
+  markAssignmentResent,
   markAssignmentSubmitted,
   recordLenderVerdict,
   submitGuard,
@@ -27,6 +28,7 @@ import { listSubmittableDocuments, prepareOutboundDocuments } from "./documents"
 import { applyVaultUpdates } from "./vault-updates";
 import { normalizeVaultUpdates } from "./vault-fields";
 import {
+  canResendSubmission,
   canRetrySubmission,
   canStartSubmission,
   decideStatusAction,
@@ -41,6 +43,7 @@ import {
   normalizePicks,
   pendingDocumentIds,
   referenceIdFor,
+  RESEND_CONFIRM_MESSAGE,
   shouldOnlyFlip,
   submissionErrorKind,
   submissionStatusFromResults,
@@ -250,30 +253,46 @@ export async function submitApplication(args: {
   let source = await loadLenderApiSource(admin, assignmentId);
   if (!source) return { httpStatus: 404, body: { error: "Assignment not found." } };
 
+  const existing = await listSubmissions(admin, assignmentId);
+  // The file is already out to this lender by API and UW is sending it again
+  // (the lender never got it): a new attempt on a "submitted" assignment.
+  const resend = canResendSubmission(source.assignment.status, existing[0] ?? null);
+
   // Removed/unapproved lenders must never receive the application — check this
   // before any vault write-back, row insert, or lender call, not only inside
   // markAssignmentSubmitted (which runs after the lender already has it).
-  const preflight = submitGuard(source.assignment);
-  if (!preflight.ok) return { httpStatus: preflight.httpStatus, body: { error: preflight.error } };
+  let supersede: boolean;
+  if (resend) {
+    if (isAssignmentRemoved(source.assignment)) {
+      return { httpStatus: 409, body: { error: "This lender was removed from the file." } };
+    }
+    // canResendSubmission only lets an in-flight row through once it is stale.
+    supersede = existing[0]?.status === "sending";
+  } else {
+    const preflight = submitGuard(source.assignment);
+    if (!preflight.ok) return { httpStatus: preflight.httpStatus, body: { error: preflight.error } };
+    const startGuard = canStartSubmission(source.assignment.status, existing[0] ?? null);
+    if (!startGuard.ok) return { httpStatus: startGuard.httpStatus, body: { error: startGuard.error } };
+    supersede = startGuard.supersede;
+  }
 
-  const existing = await listSubmissions(admin, assignmentId);
-  const startGuard = canStartSubmission(source.assignment.status, existing[0] ?? null);
-  if (!startGuard.ok) return { httpStatus: startGuard.httpStatus, body: { error: startGuard.error } };
-
-  // The previous attempt may already be at the lender (timeout, 5xx, 2xx without
-  // a lead id): a second application could duplicate the deal there. UW must
-  // confirm with the lender first. Reference ids can't be reused (unique).
-  if (needsResendConfirmation(existing[0] ?? null) && args.confirmResend !== true) {
+  // The lender has, or may have, an earlier attempt (a completed send, a
+  // timeout, a 5xx, a 2xx without a lead id): a second application could
+  // duplicate the deal there. UW must confirm with the lender first. Reference
+  // ids can't be reused (unique).
+  if ((resend || needsResendConfirmation(existing[0] ?? null)) && args.confirmResend !== true) {
     return {
       httpStatus: 409,
       body: {
-        error: "The previous attempt may have reached the lender. Confirm with them, then tick the confirmation to send again.",
+        error: resend
+          ? RESEND_CONFIRM_MESSAGE
+          : "The previous attempt may have reached the lender. Confirm with them, then tick the confirmation to send again.",
         needs_confirmation: true,
       },
     };
   }
 
-  if (startGuard.supersede && existing[0]) {
+  if (supersede && existing[0]) {
     // A "sending" row stuck past the stale window: the lender may or may not
     // have received it — mark it failed (with a warning, not a clean failure)
     // before this new attempt takes its place.
@@ -420,7 +439,11 @@ export async function submitApplication(args: {
     };
   }
 
-  const marked = await markAssignmentSubmitted(admin, { assignmentId, actor });
+  // A re-send stamps the row's own created_at: status callbacks about the
+  // EARLIER send then read as stale (isResubmittedSinceSend) and this one's don't.
+  const marked = resend
+    ? await markAssignmentResent(admin, { assignmentId, submittedAt: inserted.created_at, actor })
+    : await markAssignmentSubmitted(admin, { assignmentId, actor });
   const warning = marked.ok
     ? null
     : `Sent to ${provider.displayName}, but the assignment could not be marked submitted (${marked.error}). Use Retry.`;

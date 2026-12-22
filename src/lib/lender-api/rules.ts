@@ -122,6 +122,26 @@ export function canStartSubmission(
   return { ok: false, httpStatus: 409, error: "This deal was already sent to the lender by API." };
 }
 
+/** What UW confirms before a second send of a deal the lender should already hold. */
+export const RESEND_CONFIRM_MESSAGE =
+  "This deal was already sent to the lender by API. Send it again only when they do not have it: it creates a new application on their side.";
+
+/**
+ * A deal already sent by API may go out AGAIN, as a new application under a new
+ * reference, while the file is still waiting on that lender: the lender says it
+ * never arrived, or it went to the wrong environment. Never while an attempt
+ * may still be running, and always behind UW's explicit confirmation.
+ */
+export function canResendSubmission(
+  assignmentStatus: string,
+  latest: { status: string; updated_at: string } | null,
+  now: number = Date.now()
+): boolean {
+  if (assignmentStatus !== "submitted" || !latest) return false;
+  const inFlight = latest.status === "sending" || latest.status === "lead_created";
+  return !inFlight || isStaleInFlight(latest, now);
+}
+
 /**
  * Guards the "retry failed files" action: only when there's something stuck
  * that legitimately needs a nudge, never while an upload may still be running.
